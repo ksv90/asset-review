@@ -31,3 +31,7 @@ and rotated region bounds (S02–S04) with Spine Core 4.2.120.
 atlas and PNG exports. [Runtime tests](../../test/review.test.ts) use synthetic
 exports to check attachment paths, sequences, playback and events without
 rendering. The runtime dependency is subject to its [Spine Runtimes license](https://esotericsoftware.com/spine-runtimes-license).
+
+[Comparison](../../src/compare.ts) accepts an earlier snapshot, optional cloud listing
+and donor map. [Tests](../../test/compare.test.ts) cover D01–D07, including
+partial deliveries and a previous readable API after a loading failure.
