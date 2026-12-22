@@ -1,0 +1,19 @@
+{
+  "game": "example",
+  "revision": "v1",
+  "assets": [
+    {
+      "key": "win-dialog",
+      "targets": [
+        "win"
+      ],
+      "status": "ready",
+      "uses": [
+        {
+          "path": "base",
+          "verified": false
+        }
+      ]
+    }
+  ]
+}

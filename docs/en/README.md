@@ -2,36 +2,65 @@
 
 [Русский](../ru/README.md)
 
-Asset Review checks game assets before integration. The initial Spine checks
-use synthetic data in memory. Visual playback is outside
-this version.
-
-Use Node.js 24 or newer and pnpm 10.26.2. From the repository root run
+Review a local Spine 4.2 export delivery before integrating it. The command
+reads the supplied files and runs Spine Core 4.2.120 without graphics.
+Use Node.js 24+ and pnpm 10.26.2 from the repository root.
 
 ```sh
 pnpm install --frozen-lockfile
 pnpm check
+pnpm review ./exports --out ./reports/first
+pnpm review ./revised --previous ./reports/first/report.json --out ./reports/second
 ```
 
-Run `pnpm test` for tests alone. [Examples](../../test/public-api.test.ts)
-show the input to [reviewPublicApi](../../src/spine/public-api.ts). Supply
-folder and file names as individual path components, mark preview-only examples
-and list expected public bindings separately from actual bindings.
+Use a new output folder outside the delivery each time. Keep configuration
+and reports separate from exports. All JSON files under the input folder are
+treated as skeletons. Symlinks are skipped. Use trusted local exports.
+No cloud credentials or network access are needed for review.
 
-The function returns findings for naming (S08), marked or declared bindings
-(S09) and missing bindings (S10). An empty list covers only those checks.
+## Options
 
-See the [Spine handoff contract](https://game-docs.globo-games-4716.chatgpt.site/en/development/spine-handoff)
-and [acceptance workflow](https://game-docs.globo-games-4716.chatgpt.site/en/workflows/asset-review).
+- Without `--out`, use `node src/cli.ts ./exports` for JSON on stdout.
+  Exit codes are 0 for no detected mismatches, 1 for mismatches and 2 for
+  command errors. With `--strict`, outstanding checks also return 1.
+  Visual review stays open even on a successful load.
+- With `--out`, add `--pdf "/absolute/path/to/chrome"` to print the offline
+  HTML through a locally installed Chrome or Chromium. The technical summary
+  is in Russian. Review the PDF before sharing.
+- `--config` accepts a [delivery description](../../examples/config.json).
+  Paths are relative to the delivery root with exact case and forward slashes.
+  By default the atlas shares the skeleton basename. Keep a stable variant
+  key across moves. Use `complete: false` for incremental deliveries.
+  Omit bindings when unknown. An empty array confirms none are expected.
+  Mark preview exceptions explicitly. The byte budget in the example is illustrative.
+- Each track contains clips in playback order. Events are compared in observed
+  order at 60 steps per second, with time in seconds since scenario start.
+  The default tolerance is one step. Event track defaults to zero. Supply
+  `int`, `float` and `string` only when required. An empty events array
+  expects silence. The [schema](../../src/config.ts) lists all options.
+- `--listing manifest.json --prefix "exports/"` compares a saved listing
+  with local bytes. The object contains `files` with `id`, `path`, optional
+  `modified_time`, `revision`, `sha256` and optional top-level `listed_at`.
+  The prefix is stripped literally. This does not contact the provider.
+- `--reskin` accepts a [donor map](../../examples/reskin.json). Targets
+  refer to variant keys. Confirm reuse or removal through `evidence`.
+  The tool checks recorded uses and cannot infer integration from source code.
 
-[Atlas tests](../../test/atlas.test.ts) exercise exact page paths, PNG decoding
-and rotated region bounds (S02–S04) with Spine Core 4.2.120.
+## Results
 
-[Delivery review](../../src/review.ts) scans a local folder of Spine 4.2 JSON,
-atlas and PNG exports. [Runtime tests](../../test/review.test.ts) use synthetic
-exports to check attachment paths, sequences, playback and events without
-rendering. The runtime dependency is subject to its [Spine Runtimes license](https://esotericsoftware.com/spine-runtimes-license).
+Use `report.json` for the complete check log and the next comparison.
+`cloud.json` and `animations.json` store local hashes, supplied metadata,
+dependencies and public API. `reskin.json` is included when supplied.
+The editable Markdown and printable HTML group repeated issues by file.
+Keep diagnostic paths and internal metadata out of reports sent externally.
 
-[Comparison](../../src/compare.ts) accepts an earlier snapshot, optional cloud listing
-and donor map. [Tests](../../test/compare.test.ts) cover D01–D07, including
-partial deliveries and a previous readable API after a loading failure.
+[Tests](../../test/) cover paths, PNGs, regions, sequences, names, API changes,
+map consistency, clip and skin sampling, optional event playback and CLI behavior.
+Binary skeletons, incompatible versions and unavailable checks are reported
+as unverified. Clip sampling cannot confirm layout, blending quality, text
+insertion, legibility or intended behavior. Inspect these visually.
+
+See the [handoff contract](https://game-docs.globo-games-4716.chatgpt.site/en/development/spine-handoff),
+[asset maps](https://game-docs.globo-games-4716.chatgpt.site/en/development/asset-maps),
+[acceptance workflow](https://game-docs.globo-games-4716.chatgpt.site/en/workflows/asset-review)
+and the Spine Runtimes license included with the dependency.

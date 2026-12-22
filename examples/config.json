@@ -1,0 +1,46 @@
+{
+  "runtime": "4.2.120",
+  "complete": true,
+  "variants": {
+    "big_win.json": {
+      "key": "win",
+      "atlas": "big_win.atlas",
+      "bindings": [
+        {
+          "kind": "slot",
+          "name": "$number"
+        }
+      ],
+      "preview": [
+        {
+          "kind": "skin",
+          "name": "sample"
+        }
+      ],
+      "maxBytes": 5242880,
+      "scenarios": [
+        {
+          "name": "open",
+          "seconds": 2,
+          "tracks": [
+            [
+              {
+                "clip": "start"
+              },
+              {
+                "clip": "idle",
+                "loop": true
+              }
+            ]
+          ],
+          "events": [
+            {
+              "name": "show_amount",
+              "time": 0.25
+            }
+          ]
+        }
+      ]
+    }
+  }
+}
