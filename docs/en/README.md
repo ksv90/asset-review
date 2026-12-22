@@ -27,6 +27,7 @@ review with findings. Use a new output directory for each run.
 - [CLI and input files](usage.md) covers scenarios, cloud listings, reskins and PDF export.
 - [Checks and results](checks.md) explains status codes, S01–S10, R01–R05, D01–D07 and diagnostic limits.
 - [Developer guide](api.md) covers the shared engine, Node.js, browser workers and tests.
+- [Roadmap](roadmap.md) outlines the planned viewer, visual review and scene tools.
 
 ## Shared requirements
 
