@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { test, type TestContext } from 'node:test';
-import { compareDelivery, snapshotSchema, reskinSchema } from '../src/core/compare.ts';
-import { configSchema } from '../src/core/config.ts';
+import { compareDelivery } from '../src/core/compare.ts';
+import { snapshotSchema, reskinSchema } from '../src/core/schemas/compare.ts';
+import { configSchema } from '../src/core/schemas/config.ts';
 import { atlasText, fixture, png, review } from './fixture.ts';
 
 /**

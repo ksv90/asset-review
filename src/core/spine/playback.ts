@@ -2,7 +2,7 @@ import {
   AnimationState, AnimationStateData, AtlasAttachmentLoader, EventTimeline, Physics, Skeleton,
   SkeletonJson, type Event, SkeletonData, type TextureAtlas,
 } from '@esotericsoftware/spine-core';
-import type { Variant } from '../config.ts';
+import type { Variant } from '../schemas/config.ts';
 import { message, scoped, type Result } from '../report.ts';
 
 /**

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { configSchema } from '../src/core/config.ts';
+import { configSchema } from '../src/core/schemas/config.ts';
 import { atlasText, fixture, png, review } from './fixture.ts';
 
 /**

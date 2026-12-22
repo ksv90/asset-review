@@ -1,52 +1,8 @@
-import { z } from 'zod';
-import type { Variant } from '../config.ts';
+import { skeletonSchema } from '../schemas/skeleton.ts';
+import type { Variant } from '../schemas/config.ts';
 import { scoped, type Result } from '../report.ts';
 import { reviewPublicApi, type Binding, type SpineApi } from './public-api.ts';
 import type { Atlas } from './atlas.ts';
-
-/**
- * Minimal named object used in static inspection.
- *
- * Минимальное описание именованного объекта для статической проверки.
- */
-const named = z.object({ name: z.string() });
-
-/**
- * Selects image lookup fields and limits sequence expansion before region checks.
- *
- * Извлекает параметры поиска изображения и ограничивает разворачивание последовательностей до
- * проверки регионов.
- */
-const attachment = z.object({
-  type: z.string().default('region'), name: z.string().optional(), path: z.string().optional(),
-  sequence: z.object({
-    count: z.int().positive().max(100000), start: z.int().default(1), digits: z.int().min(0).max(32).default(0),
-  }).nullish(),
-});
-
-/**
- * Treats an omitted optional object list as empty.
- *
- * Подставляет пустой список вместо отсутствующего необязательного поля.
- */
-const objects = z.array(named).default([]);
-
-/**
- * Validates the subset shared by JSON exports and projected binary data. The runtime reads the
- * complete skeleton separately.
- *
- * Проверяет общую часть JSON и проекции бинарных данных. Полный скелет отдельно обрабатывает
- * среда воспроизведения.
- */
-const schema = z.object({
-  skeleton: z.object({ spine: z.string() }), bones: z.array(named).min(1), slots: objects,
-  ik: objects, transform: objects, path: objects, physics: objects,
-  skins: z.array(named.extend({
-    attachments: z.record(z.string(), z.record(z.string(), attachment)).default({}),
-  })).default([]),
-  events: z.record(z.string(), z.unknown()).default({}),
-  animations: z.record(z.string(), z.unknown()).default({}),
-});
 
 /**
  * Checks image paths and sequences across all skins, then validates the public API. Returns the
@@ -60,7 +16,7 @@ const schema = z.object({
  * @param results - Receives S05, S06 and S08–S10. Сюда добавляются результаты S05, S06 и S08–S10.
  */
 export const inspectSkeleton = (raw: unknown, file: string, variant: Variant, atlas: Atlas | undefined, results: Result[]) => {
-  const data = schema.parse(raw);
+  const data = skeletonSchema.parse(raw);
   const note = scoped(results, file);
   const regions = new Set(atlas?.atlas.regions.map(region => region.name));
   const names: SpineApi['names'][number][] = [];

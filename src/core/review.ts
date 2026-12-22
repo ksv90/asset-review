@@ -1,4 +1,4 @@
-import { configSchema, defaults, type Config } from './config.ts';
+import { configSchema, defaults, type Config } from './schemas/config.ts';
 import { type Delivery, digest } from './files.ts';
 import { message, scoped, type Result } from './report.ts';
 import { inspectAtlas, type Atlas } from './spine/atlas.ts';

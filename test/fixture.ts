@@ -5,7 +5,7 @@ import type { TestContext } from 'node:test';
 import { encode } from 'fast-png';
 import { inventory } from '../src/node/files.ts';
 import { review as inspect } from '../src/core/review.ts';
-import type { Config } from '../src/core/config.ts';
+import type { Config } from '../src/core/schemas/config.ts';
 
 /**
  * Transparent 3 × 2 image for atlas dimension and corruption tests.

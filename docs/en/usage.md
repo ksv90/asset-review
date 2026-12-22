@@ -40,7 +40,7 @@ available technical checks pass.
 
 ## Configure the export
 
-The [schema](../../src/core/config.ts) rejects unknown configuration fields.
+The [schema](../../src/core/schemas/config.ts) rejects unknown configuration fields.
 Specify `source` as a safe descriptive string. It is copied to the report.
 Set `runtime` to the exact target version when required. A different value
 leaves runtime checks open. Use `complete: false` for a partial delivery.

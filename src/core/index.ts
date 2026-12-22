@@ -1,6 +1,5 @@
-import { z } from 'zod';
-import { compareDelivery, listingSchema, reskinSchema, snapshotSchema, type Report } from './compare.ts';
-import { configSchema } from './config.ts';
+import { optionsSchema, type ReviewOptions } from './schemas/options.ts';
+import { compareDelivery, type Report } from './compare.ts';
 import type { Delivery } from './files.ts';
 import { review } from './review.ts';
 
@@ -8,28 +7,7 @@ export { fromMemory, type FileEntry, type Delivery } from './files.ts';
 export { documents, format } from './format.ts';
 export type { Report } from './compare.ts';
 export type { Result, Status } from './report.ts';
-
-/**
- * Rejects unknown top-level options and validates each supplied reference before analysis.
- *
- * Отклоняет неизвестные параметры верхнего уровня и проверяет переданные данные до анализа.
- */
-const optionsSchema = z.strictObject({
-  config: configSchema.optional(),
-  previous: snapshotSchema.optional(),
-  listing: listingSchema.optional(),
-  prefix: z.string().optional(),
-  donor: reskinSchema.optional(),
-});
-
-/**
- * Parsed JSON inputs accepted before schema defaults are applied. Omit sources that are
- * unavailable.
- *
- * Входные данные после разбора JSON до применения значений по умолчанию. Недоступные источники
- * можно пропустить.
- */
-export type ReviewOptions = z.input<typeof optionsSchema>;
+export type { ReviewOptions } from './schemas/options.ts';
 
 /**
  * Validates settings, checks a delivery and compares it with the available references. Inspect
