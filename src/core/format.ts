@@ -1,4 +1,5 @@
 import type { Report } from './compare.ts';
+import { framePath, readNotes } from './visual.ts';
 import { digest } from './files.ts';
 import type { Result } from './report.ts';
 
@@ -80,10 +81,13 @@ export const format = (report: Report) => {
   const counts = [report.animations.length, report.animations.filter(a => a.clips).length, failures.length, open.length];
   const labels = ['Экспортов', 'Загружено', 'Расхождений', 'Не проверено'];
   const stats = counts.map((n, i) => '<div><b>' + n + '</b>' + labels[i] + '</div>').join('');
-  const scope = 'Техническая проверка без отрисовки. Для решения о готовности нужен просмотр анимаций.';
+  const notes = report.visual?.length ? readNotes(report, report) : [];
+  const scope = notes.length
+    ? 'Визуальные замечания приведены отдельно. Автоматические проверки не закрывают вопросы по кадрам.'
+    : 'Техническая проверка без отрисовки. Для решения о готовности нужен просмотр анимаций.';
   const md = ['# ' + title, code(info), counts.map((n, i) => labels[i] + ' — ' + n).join(' · '), scope];
   const html = ['<!doctype html><html lang="ru"><meta charset="utf-8">',
-    '<meta http-equiv="Content-Security-Policy" content="default-src &apos;none&apos;;style-src &apos;unsafe-inline&apos;">',
+    '<meta http-equiv="Content-Security-Policy" content="default-src &apos;none&apos;;img-src data:;style-src &apos;unsafe-inline&apos;">',
     '<title>' + title + '</title><style>' + styles + '</style><main><small>' + escape(info) + '</small>',
     '<h1>' + title + '</h1><header>' + stats + '</header><p>' + scope + '</p>'];
   /**
@@ -104,6 +108,23 @@ export const format = (report: Report) => {
     md.push('- **' + id + '** ' + code(name) + ' — ' + code(details));
     html.push('<article><strong>' + id + '</strong> ' + code(name) + '<p>' + escape(details) + '</p></article>');
   };
+  if (notes.length) {
+    section('Визуальное ревью');
+    const labels = {
+      question: 'Комментарии', mismatch: 'Расхождение', pass: 'Проверено',
+      unverified: 'Не проверено', not_applicable: 'Неприменимо',
+    };
+    for (const note of notes) {
+      const title = note.id + ' · ' + labels[note.decision];
+      const context = [note.file, note.clip, note.skin, note.time.toFixed(3) + ' с', note.fps + ' FPS']
+        .filter(Boolean).join(' · ');
+      md.push('### ' + title, code(context), code(note.note),
+        '![' + note.id + '](' + framePath(note) + ')');
+      html.push('<article class="frame"><strong>' + title + '</strong><code>' + escape(context) +
+        '</code><p>' + escape(note.note) + '</p><img alt="' + note.id + '" src="' + note.image +
+        '"><small>' + note.id + ' · ' + escape(context) + '</small></article>');
+    }
+  }
   const technical = failures.filter(r => r.check !== 'S08');
   const names = failures.filter(r => r.check === 'S08');
   if (technical.length) section('Технические расхождения');
@@ -162,6 +183,11 @@ article p { margin: 4px 0 0; color: #374864 }
 code { font: 13px monospace; white-space: pre-wrap }
 strong { margin-right: 6px }
 footer { margin-top: 20px }
+.frame { padding-block: 14px }
+.frame strong, .frame code, .frame small { display: block }
+.frame p { white-space: pre-wrap; margin: 8px 0 }
+.frame img { display: block; max-width: 100%; max-height: 120mm; margin: 10px auto }
+.frame small { text-align: center }
 `;
 
 /**

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { reviewBlobs } from '../src/browser.ts';
 import { openDelivery, owners, target, tree } from '../src/viewer/delivery.ts';
-import { frameStats } from '../src/viewer/measure.ts';
+import { checkCounts, frameStats } from '../src/viewer/measure.ts';
 import { suggestions } from '../src/viewer/suggestions.ts';
 import { atlasText, png, fixture } from './fixture.ts';
 import { inventory } from '../src/node/files.ts';
@@ -63,4 +63,19 @@ test('Load summary includes long frames in FPS and percentile calculations', () 
   const summary = frameStats([10, 70, 10, 10]);
   assert.deepEqual(summary, { frames: 4, duration: 100, fps: 40, median: 10, p95: 70 });
   assert.throws(() => frameStats([]), /No frames/);
+});
+
+test('large copy counts trigger a warning without blocking the benchmark', () => {
+  assert.equal(checkCounts(1, 100).warn, false);
+  for (const [typical, peak] of [[1, 101], [10, 300], [300, 300], [1000, 1000]]) {
+    assert.deepEqual(checkCounts(typical, peak), {
+      invalidTypical: false, invalidPeak: false, reversed: false, warn: true,
+    });
+  }
+  for (const count of [0, -1, 1.5, NaN, Infinity, 1001]) {
+    assert.ok(checkCounts(count, 300).invalidTypical);
+    assert.ok(checkCounts(1, count).invalidPeak);
+  }
+  assert.ok(checkCounts(300, 100).reversed);
+  assert.equal(checkCounts(300, 100).warn, false);
 });

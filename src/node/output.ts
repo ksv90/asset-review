@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import type { Report } from '../core/compare.ts';
+import { frameImages } from '../core/visual.ts';
 import { documents } from '../core/format.ts';
 
 /**
@@ -47,8 +48,11 @@ export const save = (input: string, output: string, report: Report, chrome?: str
   if (path !== '..' && !path.startsWith('..' + sep) && !isAbsolute(path)) {
     throw new Error('Output must be outside the delivery');
   }
+  const images = frameImages(report);
   mkdirSync(dirname(folder), { recursive: true });
   mkdirSync(folder);
   for (const [file, text] of documents(report)) writeFileSync(join(folder, file), text, { flag: 'wx' });
+  if (images.size) mkdirSync(join(folder, 'frames'));
+  for (const [file, bytes] of images) writeFileSync(join(folder, file), bytes, { flag: 'wx' });
   if (chrome) printPdf(folder, chrome);
 };

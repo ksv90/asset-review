@@ -1,4 +1,5 @@
 import type { Baseline, Donor, Listing } from './schemas/compare.ts';
+import type { FrameNote } from './schemas/visual.ts';
 import type { Review } from './review.ts';
 import { scoped } from './report.ts';
 import { compare } from './files.ts';
@@ -201,4 +202,4 @@ export const compareDelivery = (review: Review, reference: Reference = {}) => {
  *
  * Полный результат для вывода, сериализации и следующего сравнения.
  */
-export type Report = ReturnType<typeof compareDelivery>;
+export type Report = ReturnType<typeof compareDelivery> & { visual?: FrameNote[] };

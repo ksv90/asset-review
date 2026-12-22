@@ -1,6 +1,8 @@
 import { Application, ImageSource, Sprite, Texture } from 'pixi.js';
 import { AtlasAttachmentLoader, SkeletonJson, Spine, SpineTexture, TextureAtlas } from '@esotericsoftware/spine-pixi-v8';
 import { binaryVersion, inspectable, readBinary } from '../core/spine/binary.ts';
+import { describe } from '../core/spine/playback.ts';
+import type { FrameNote } from '../core/schemas/visual.ts';
 import { inspectSkeleton } from '../core/spine/skeleton.ts';
 import { defaults, type Variant } from '../core/schemas/config.ts';
 import { pageFile, requiredFile } from './files.ts';
@@ -64,7 +66,7 @@ export const loadPreview = async (files: Map<string, File>, path: string, varian
     }
     view.label = path;
     const spine = view instanceof Spine ? view : undefined;
-    const clips = spine?.skeleton.data.animations ?? [];
+    const clips = spine ? describe(spine.skeleton.data) : [];
     const skins = spine?.skeleton.data.skins.map(skin => skin.name) ?? [];
     return {
       view, spine, clips, skins, bytes, dispose,
@@ -128,6 +130,49 @@ export const createViewport = async (host: HTMLElement, onZoom: (scale: number) 
   };
   return {
     app, render, move, fit, zoom,
+    /**
+     * Captures the current pose with the selected background and camera settings.
+     *
+     * Сохраняет текущую позу вместе с выбранным фоном и параметрами камеры.
+     */
+    capture(color: string, checker: boolean) {
+      const { width, height } = app.screen;
+      const camera = { width, height, x: stage.x, y: stage.y, scale: stage.scale.x, color, checker };
+      const canvas = document.createElement('canvas');
+      canvas.width = app.canvas.width;
+      canvas.height = app.canvas.height;
+      const ctx = canvas.getContext('2d')!;
+      ctx.fillStyle = color;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      if (checker) {
+        const step = 14 * app.renderer.resolution;
+        for (let y = 0; y * step < canvas.height; y++) {
+          for (let x = 0; x * step < canvas.width; x++) {
+            ctx.fillStyle = (x + y) % 2 ? '#ffffff16' : '#0002';
+            ctx.fillRect(x * step, y * step, step, step);
+          }
+        }
+      }
+      render();
+      ctx.drawImage(app.canvas, 0, 0);
+      return { camera, image: canvas.toDataURL('image/png') };
+    },
+    /**
+     * Restores the saved zoom and center point relative to the current viewport.
+     *
+     * Восстанавливает масштаб и центр кадра относительно текущей области просмотра.
+     */
+    restore(camera: FrameNote['camera']) {
+      framed = undefined;
+      syncSize();
+      const { width, height } = app.screen;
+      const ratio = Math.min(width / camera.width, height / camera.height);
+      apply({
+        scale: camera.scale * ratio,
+        x: width / 2 + (camera.x - camera.width / 2) * ratio,
+        y: height / 2 + (camera.y - camera.height / 2) * ratio,
+      });
+    },
     show(asset: Preview) {
       syncSize();
       stage.addChild(asset.view);

@@ -14,3 +14,23 @@ export const frameStats = (intervals: number[]) => {
     p95: sorted[Math.ceil(count * 0.95) - 1],
   };
 };
+
+export const maxCopies = 1000;
+
+/**
+ * Validates both copy counts and separates a nonblocking load warning from input errors.
+ *
+ * Проверяет количество копий и отделяет предупреждение о нагрузке от ошибок ввода.
+ */
+export const checkCounts = (typical: number, peak: number) => {
+  const valid = (value: number) => Number.isInteger(value) && value > 0 && value <= maxCopies;
+  const invalidTypical = !valid(typical);
+  const invalidPeak = !valid(peak);
+  const reversed = !invalidTypical && !invalidPeak && peak < typical;
+  return {
+    invalidTypical,
+    invalidPeak: invalidPeak || reversed,
+    reversed,
+    warn: !invalidTypical && !invalidPeak && !reversed && peak > 100,
+  };
+};

@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
+import { readNotes } from './core/visual.ts';
 import { runReview } from './core/index.ts';
 import { save } from './node/output.ts';
 import { message } from './core/report.ts';
@@ -11,7 +12,7 @@ import { inventory } from './node/files.ts';
  * Синтаксис команды для справки и сообщений об ошибках аргументов.
  */
 const usage = 'pnpm review <folder> [--out <new-folder>] [--config <json>] [--previous <report.json>] ' +
-  '[--listing <json> [--prefix <path/>]] [--reskin <json>] [--pdf <chrome-executable>] [--strict]';
+  '[--listing <json> [--prefix <path/>]] [--reskin <json>] [--visual <report.json>] [--pdf <chrome-executable>] [--strict]';
 
 /**
  * Reads a UTF-8 document with an optional leading byte order mark.
@@ -32,7 +33,7 @@ const run = () => {
   const { positionals, values } = parseArgs({
     allowPositionals: true,
     options: {
-      out: string, config: string, previous: string, listing: string, prefix: string, reskin: string, pdf: string,
+      out: string, config: string, previous: string, listing: string, prefix: string, reskin: string, visual: string, pdf: string,
       strict: { type: 'boolean' }, help: { type: 'boolean', short: 'h' },
     },
   });
@@ -48,6 +49,7 @@ const run = () => {
     listing: values.listing ? json(values.listing) : undefined,
     prefix: values.prefix, donor: values.reskin ? json(values.reskin) : undefined,
   });
+  if (values.visual) report.visual = readNotes(report, json(values.visual));
   const failed = report.results.filter(r => r.status === 'mismatch');
   const pending = report.results.filter(r => r.status === 'unverified');
   if (values.out) {

@@ -9,3 +9,14 @@ export const advance = (time: number, delta: number, duration: number, loop: boo
   }
   return { time: (time + delta) % duration, delta, ended: false };
 };
+
+/**
+ * Moves to the adjacent frame boundary, including a partial last frame.
+ *
+ * Переходит к соседней границе кадра с учётом неполного последнего кадра.
+ */
+export const stepTime = (time: number, duration: number, fps: number, direction: -1 | 1) => {
+  const index = time * fps;
+  const frame = direction === 1 ? Math.floor(index + 1e-6) + 1 : Math.ceil(index - 1e-6) - 1;
+  return Math.max(0, Math.min(duration, frame / fps));
+};

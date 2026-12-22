@@ -1,3 +1,4 @@
+import { saveReport } from './export.ts';
 import { diagnostic, findingText } from './diagnostics.ts';
 import { t } from './i18n.ts';
 import { createMemo, createSignal, For, Show } from 'solid-js';
@@ -55,18 +56,6 @@ export const Assets = (props: Panel & { delivery: LocalDelivery }) => {
 
 const tabs = { mismatch: 'Problems', unverified: 'Unverified', pass: 'Passed', not_applicable: 'N/A' } as const;
 
-/**
- * Exports the original report so that it can serve as a CLI comparison snapshot.
- *
- * Выгружает исходный отчёт для дальнейшего сравнения через CLI.
- */
-const save = (data: unknown) => {
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2) + '\n'], { type: 'application/json' }));
-  a.download = 'report.json';
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-};
 
 /**
  * Keeps recommendations and global findings separate from per-export failures.
@@ -94,10 +83,13 @@ export const Findings = (props: Panel & { close: () => void }) => {
       <button aria-pressed={tab() === 'ideas'} onClick={() => setTab('ideas')}>{t('Suggestions')} {hints().length}</button>
       <label><input type="checkbox" checked={selected()} onChange={e => setSelected(e.currentTarget.checked)}/>
         {t('Selected + global')}</label>
-      <button title={t('Download report.json')} disabled={!session.report()} onClick={() => save(session.report())}>
+      <button aria-label={t('Download report.json')} disabled={!session.report()} onClick={() => {
+        saveReport(session.report()!);
+        session.saved();
+      }}>
         <Download/>{t('Report')}
       </button>
-      <button title={t('Hide results')} onClick={props.close}><X/></button>
+      <button aria-label={t('Hide results')} onClick={props.close}><X/></button>
     </div>
     <div class="rows">
       <Show when={session.failure()}><p role="alert">{diagnostic(session.failure())}</p></Show>

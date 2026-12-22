@@ -1,4 +1,5 @@
 import { createMemo, createSignal, onCleanup } from 'solid-js';
+import type { FrameNote } from '../core/schemas/visual.ts';
 import type { Report, Status } from '../core/index.ts';
 import type { optionsSchema } from '../core/schemas/options.ts';
 import { owners, type LocalDelivery } from './delivery.ts';
@@ -13,7 +14,18 @@ type Output = { report: Report; hints: Suggestion[] } | { error: string };
  * Связывает состояние проверки с поставкой независимо от выбранного экспорта.
  */
 export const createReview = () => {
-  const [report, setReport] = createSignal<Report>();
+  const [technical, setReport] = createSignal<Report>();
+  const [notes, setNotes] = createSignal<FrameNote[]>([]);
+  const [dirty, setDirty] = createSignal(false);
+  const report = createMemo(() => {
+    const data = technical();
+    return data && notes().length ? { ...data, visual: notes() } : data;
+  });
+  const beforeUnload = (event: BeforeUnloadEvent) => {
+    if (dirty()) event.preventDefault();
+  };
+  window.addEventListener('beforeunload', beforeUnload);
+  onCleanup(() => window.removeEventListener('beforeunload', beforeUnload));
   const [hints, setHints] = createSignal<Suggestion[]>([]);
   const [running, setRunning] = createSignal(false);
   const [failure, setFailure] = createSignal('');
@@ -21,13 +33,13 @@ export const createReview = () => {
   const [label, setLabel] = createSignal('');
   const [errors, setErrors] = createSignal(new Map<string, string>());
   const index = createMemo(() => {
-    const result = report();
+    const result = technical();
     return result ? owners(result) : new Map<string, Set<string>>();
   });
   const statuses = createMemo(() => {
     const result = new Map<string, Status>();
     const rank = { mismatch: 3, unverified: 2, pass: 1, not_applicable: 0 };
-    for (const row of report()?.results ?? []) {
+    for (const row of technical()?.results ?? []) {
       for (const file of index().get(row.file) ?? []) {
         if (rank[row.status] > rank[result.get(file) ?? 'not_applicable']) result.set(file, row.status);
       }
@@ -41,7 +53,11 @@ export const createReview = () => {
     setRunning(false);
   };
   let revision = 0;
-  const reset = () => {
+  const reset = (keepNotes = false) => {
+    if (!keepNotes) {
+      setNotes([]);
+      setDirty(false);
+    }
     revision++;
     cancel();
     setReport(undefined);
@@ -87,14 +103,19 @@ export const createReview = () => {
     const { optionsSchema } = await import('../core/schemas/options.ts');
     if (revision !== id) return;
     const parsed = optionsSchema.parse(next);
-    reset();
+    reset(true);
     setOptions(parsed);
     setLabel(file?.name ?? '');
   };
   onCleanup(cancel);
   return {
     report, hints, index, statuses, running, failure, setFailure, errors, setErrors,
-    run, cancel, reset, options, label, configure,
+    run, cancel, reset, options, label, configure, notes, dirty,
+    replaceNotes(items: FrameNote[], modified = true) {
+      setNotes(items);
+      setDirty(modified);
+    },
+    saved() { setDirty(false); },
   };
 };
 

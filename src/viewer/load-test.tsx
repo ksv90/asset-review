@@ -1,12 +1,12 @@
 import { diagnostic } from './diagnostics.ts';
 import { t, numberText } from './i18n.ts';
-import { createSignal, For, onCleanup, Show } from 'solid-js';
+import { createMemo, createSignal, For, onCleanup, Show } from 'solid-js';
 import { Container, type Application } from 'pixi.js';
 import { Spine } from '@esotericsoftware/spine-pixi-v8';
 import { runtime } from '../core/spine/playback.ts';
 import type { Player } from './player.ts';
 import { fitPose } from './camera.ts';
-import { frameStats } from './measure.ts';
+import { checkCounts, frameStats, maxCopies } from './measure.ts';
 
 /**
  * Renders a separate grid through the existing renderer. Each copy shares textures
@@ -80,6 +80,12 @@ const sample = async (app: Application, p: Player, counts: number[], stagger: bo
 export const LoadTest = (props: { app: Application; player: Player; disabled: boolean }) => {
   const [typical, setTypical] = createSignal(6);
   const [peak, setPeak] = createSignal(30);
+  const counts = createMemo(() => checkCounts(typical(), peak()));
+  const countError = () => {
+    if (counts().reversed) return t('Peak must be at least the typical count.');
+    if (counts().invalidTypical || counts().invalidPeak) return t('Enter a whole number of copies from 1 to {max}.').replace('{max}', String(maxCopies));
+    return '';
+  };
   const [stagger, setStagger] = createSignal(false);
   const [message, setMessage] = createSignal('');
   const [result, setResult] = createSignal<Awaited<ReturnType<typeof sample>>>();
@@ -116,11 +122,25 @@ export const LoadTest = (props: { app: Application; player: Player; disabled: bo
       <summary>{t('Playback load test')}</summary>
       <p>{t('Loop at 1× with shared textures. Baseline, typical and peak counts. Each runs for 3 s after 1 s warm-up.')}</p>
       <p>{t('Start all copies together or at different points in the clip.')}</p>
-      <form onSubmit={e => { e.preventDefault(); void run(); }}>
-        <label>{t('Typical')}<input type="number" min="1" max="64" required value={typical()} onInput={e => setTypical(e.currentTarget.valueAsNumber)}/></label>
-        <label>{t('Peak')}<input type="number" min={typical()} max="64" required value={peak()} onInput={e => setPeak(e.currentTarget.valueAsNumber)}/></label>
+      <form novalidate onSubmit={e => { e.preventDefault(); if (!countError()) void run(); }}>
+        <label>{t('Typical')}<input type="number" max={maxCopies} min="1" required value={Number.isNaN(typical()) ? '' : typical()}
+          aria-invalid={counts().invalidTypical} aria-describedby={counts().invalidTypical ? 'count-error' : undefined}
+          onInput={e => setTypical(e.currentTarget.valueAsNumber)}/></label>
+        <label>{t('Peak')}<input type="number" max={maxCopies} min={counts().invalidTypical ? 1 : typical()} required value={Number.isNaN(peak()) ? '' : peak()}
+          aria-invalid={counts().invalidPeak} aria-describedby={counts().invalidPeak ? 'count-error' : counts().warn ? 'count-warning' : undefined}
+          onInput={e => setPeak(e.currentTarget.valueAsNumber)}/></label>
+        <Show when={countError()}>{error =>
+          <div id="count-error" role="alert" ref={node => queueMicrotask(() => node.scrollIntoView({ block: 'nearest' }))}>
+            {error()}
+          </div>}
+        </Show>
+        <Show when={counts().warn}>
+          <div id="count-warning" role="status" ref={node => queueMicrotask(() => node.scrollIntoView({ block: 'nearest' }))}>
+            {t('Running this many copies may freeze the tab.')}
+          </div>
+        </Show>
         <label><input type="checkbox" checked={stagger()} onChange={e => setStagger(e.currentTarget.checked)}/>{t('Stagger starts')}</label>
-        <button class="border" disabled={props.disabled || !props.player.duration()}>{t('Measure FPS')}</button>
+        <button class="border" disabled={props.disabled || !props.player.duration() || !!countError()}>{t('Measure FPS')}</button>
       </form>
       <small>{diagnostic(message())}</small>
       <dialog ref={dialog} onCancel={e => { e.preventDefault(); job?.abort(); }}>

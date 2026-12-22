@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { fitPose, zoomAt } from '../src/viewer/camera.ts';
 import { indexFiles, pageFile, requiredFile } from '../src/viewer/files.ts';
-import { advance } from '../src/viewer/time.ts';
+import { advance, stepTime } from '../src/viewer/time.ts';
 
 test('Viewer keeps nested exports distinct and resolves atlas pages relative to their folder', () => {
   const image = new File([], 'page.png');
@@ -44,4 +44,14 @@ test('Playback wraps long frames, stops exactly at the end and holds a static po
   assert.deepEqual(advance(1, 6, 2, true), { time: 1, delta: 6, ended: false });
   assert.deepEqual(advance(1, 6, 2, false), { time: 2, delta: 1, ended: true });
   assert.deepEqual(advance(0, 1, 0, true), { time: 0, delta: 0, ended: true });
+});
+
+test('frame stepping snaps both ways and respects fractional or zero-length clips', () => {
+  assert.equal(stepTime(0.25, 1, 24, 1), 7 / 24);
+  assert.equal(stepTime(0.26, 1, 24, -1), 0.25);
+  assert.equal(stepTime(0.26, 1, 24, 1), 7 / 24);
+  assert.equal(stepTime(1, 1.01, 24, 1), 1.01);
+  assert.equal(stepTime(1.01, 1.01, 24, -1), 1);
+  assert.equal(stepTime(0, 1, 24, -1), 0);
+  assert.equal(stepTime(0, 0, 24, 1), 0);
 });

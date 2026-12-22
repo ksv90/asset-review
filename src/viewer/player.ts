@@ -1,5 +1,5 @@
 import { createSignal } from 'solid-js';
-import { advance } from './time.ts';
+import { advance, stepTime } from './time.ts';
 import type { Preview } from './preview.ts';
 
 /**
@@ -15,6 +15,7 @@ export const createPlayer = (asset: Preview, render: () => void) => {
   const [speed, setSpeed] = createSignal(1);
   const [playing, setPlaying] = createSignal(false);
   const [time, setTime] = createSignal(0);
+  const fps = spine?.skeleton.data.fps || 30;
   const duration = () => clip()?.duration ?? 0;
   let frame = 0;
   let last = 0;
@@ -63,11 +64,15 @@ export const createPlayer = (asset: Preview, render: () => void) => {
     if (resume) play();
   };
   return {
-    asset, clip, skin, duration, time, playing, loop, speed,
+    asset, clip, skin, duration, time, playing, loop, speed, fps,
+    step(direction: -1 | 1) {
+      seek(stepTime(time(), duration(), fps, direction));
+    },
     pause, play, restart, seek, setSpeed,
-    selectClip(name: string) {
+    selectClip(name: string, autoplay = true) {
       setClip(clips.find(c => c.name === name)!);
-      restart();
+      seek(0);
+      if (autoplay) play();
     },
     selectSkin(name: string) {
       setSkin(name);

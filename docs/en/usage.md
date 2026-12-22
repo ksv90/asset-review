@@ -105,6 +105,17 @@ For reuse or removal, provide a nonempty `evidence` string. Each item in
 `uses` contains a `path` and a boolean `verified`. The tool relies on this
 record. Verify actual usage in the game separately.
 
+## Include frame notes
+
+```sh
+pnpm review ./exports --visual ./report.json --out ./reports/visual
+```
+
+Use --visual with a JSON report saved from the viewer for the same snapshot.
+The CLI imports only frame notes and recomputes technical checks. A successful
+run leaves open comments intact. Keep the frames/ directory next to report.md.
+HTML embeds the screenshots. Add --pdf to print them with the same note IDs.
+
 ## Print the report
 
 ```sh

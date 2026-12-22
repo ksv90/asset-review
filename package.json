@@ -28,6 +28,7 @@
     "@esotericsoftware/spine-pixi-v8": "4.2.121",
     "@noble/hashes": "2.5.1",
     "fast-png": "8.0.0",
+    "fflate": "0.8.4",
     "lucide-solid": "1.95.0",
     "pixi.js": "8.24.0",
     "solid-js": "1.9.21",

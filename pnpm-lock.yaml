@@ -20,6 +20,9 @@ importers:
       fast-png:
         specifier: 8.0.0
         version: 8.0.0
+      fflate:
+        specifier: 0.8.4
+        version: 0.8.4
       lucide-solid:
         specifier: 1.95.0
         version: 1.95.0(solid-js@1.9.21)

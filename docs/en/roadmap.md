@@ -72,6 +72,8 @@ results afterward. The in-game benefit remains unconfirmed until then.
 
 ## 3. Capture visual feedback
 
+Available in the [viewer](README.md#review-a-frame) and [CLI](usage.md#include-frame-notes).
+
 Add frame stepping, timeline event markers and fullscreen playback. Attach
 a note, decision and screenshot to the snapshot, asset, clip, skin and time.
 Let a person or agent reopen that context. Include visual evidence and open

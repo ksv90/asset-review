@@ -24,7 +24,7 @@ const payload = (e: Event) => ({ name: e.data.name, int: e.intValue, float: e.fl
  *
  * Извлекает длительности клипов и заданное время событий из таймлайнов.
  */
-const describe = (data: SkeletonData) => {
+export const describe = (data: SkeletonData) => {
   return data.animations.map(clip => ({
     name: clip.name, duration: clip.duration,
     events: clip.timelines.flatMap(t => t instanceof EventTimeline ?

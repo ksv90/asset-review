@@ -29,7 +29,9 @@ Select the export folder or drop a JSON or SKEL file with its same-stem atlas
 and PNG pages. Use a folder for nested paths. You can also open a single PNG.
 Files stay on your device.
 
-Select a clip and skin in the inspector. Seeking pauses playback. Drag to pan
+Exports open paused. Select a clip to start playback. Choose a skin in the
+inspector. Seeking, stepping a frame or clicking an event pauses playback.
+Hover over a control or focus it with Tab to see its action. Drag to pan
 and use the wheel to zoom. **Fit** frames the current pose. Switching clips
 or skins preserves the camera. Run `pnpm build` to build into `dist/viewer/`.
 
@@ -49,6 +51,23 @@ Suggestions based on similar JSON timelines require visual inspection.
 The inspector lets you copy public names and measure FPS and frame times
 for one copy, typical and peak loads. Compare runs on the same device with
 identical settings and confirm the result in the game.
+
+Enter whole counts from 1 to 1000. Peak must be at least the typical count.
+Above 100 copies the viewer warns that the tab may freeze. You can still run
+the test. The warning threshold is a precaution, not a device rating.
+
+## Review a frame
+
+1. Click the camera above the scene. Choose a decision, enter a comment and
+   click **Save note**. The viewer runs checks if it needs a delivery snapshot.
+2. Open **Frame notes** and choose **Save JSON** before leaving the page.
+   The JSON includes screenshots. **Markdown + PNG** downloads a ZIP with
+   relative image links. **Print / PDF** opens the print dialog. Both summaries
+   use Russian. Export reports outside the delivery folder.
+3. Open the same delivery and use **Frame notes → Import report** to load the
+   JSON. Import replaces the current notes and requires a matching snapshot.
+   **Open frame** restores the asset, clip, skin, time, background and camera.
+   Use the note ID to match the screenshot to the printed report.
 
 ## Guides
 
