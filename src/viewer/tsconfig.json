@@ -1,0 +1,12 @@
+{
+  "extends": "../../tsconfig.core.json",
+  "compilerOptions": {
+    "types": ["vite/client"],
+    "lib": ["ES2024", "DOM", "DOM.Iterable"],
+    "jsx": "preserve",
+    "jsxImportSource": "solid-js",
+    "skipLibCheck": true
+  },
+  "include": ["**/*.ts", "**/*.tsx"],
+  "exclude": []
+}

@@ -22,6 +22,17 @@ Open `reports/first/report.html` for the Russian summary. Keep
 `report.json` for the next comparison. Exit code 1 can mean a completed
 review with findings. Use a new output directory for each run.
 
+## Preview one animation
+
+After installing dependencies, run `pnpm dev` and open the local Vite URL.
+Select the export folder or drop a JSON or SKEL file with its same-stem atlas
+and PNG pages. Use a folder for nested paths. You can also open a single PNG.
+Files stay on your device.
+
+Select a clip and skin in the inspector. Seeking pauses playback. Drag to pan
+and use the wheel to zoom. **Fit** frames the current pose. Switching clips
+or skins preserves the camera. Run `pnpm build` to build into `dist/viewer/`.
+
 ## Guides
 
 - [CLI and input files](usage.md) covers scenarios, cloud listings, reskins and PDF export.

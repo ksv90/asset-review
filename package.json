@@ -8,20 +8,29 @@
   },
   "scripts": {
     "test": "node --test test/*.test.ts",
-    "typecheck": "tsc --noEmit && tsc -p tsconfig.core.json",
+    "typecheck": "tsc --noEmit && tsc -p tsconfig.core.json && tsc -p src/viewer/tsconfig.json",
     "check": "pnpm typecheck && pnpm test",
     "review": "node src/cli.ts",
-    "build:browser": "esbuild src/browser.ts --bundle --platform=browser --target=es2024 --format=esm --outfile=dist/asset-review.js"
+    "build:browser": "esbuild src/browser.ts --bundle --platform=browser --target=es2024 --format=esm --outfile=dist/asset-review.js",
+    "dev": "vite",
+    "build": "vite build --outDir dist/viewer"
   },
   "devDependencies": {
+    "@pixi/devtools": "2.0.1",
     "@types/node": "26.6.12",
     "esbuild": "0.28.2",
-    "typescript": "7.1.2"
+    "typescript": "7.1.2",
+    "vite": "8.4.5",
+    "vite-plugin-solid": "2.11.17"
   },
   "dependencies": {
     "@esotericsoftware/spine-core": "4.2.121",
+    "@esotericsoftware/spine-pixi-v8": "4.2.121",
     "@noble/hashes": "2.5.1",
     "fast-png": "8.0.0",
+    "lucide-solid": "1.95.0",
+    "pixi.js": "8.24.0",
+    "solid-js": "1.9.21",
     "zod": "4.6.7"
   }
 }

@@ -4,8 +4,8 @@
 
 The first release should let an artist, developer or agent open a local Spine
 export, reproduce a visual issue and check the delivery before integration.
-The [review engine and browser API](api.md) already exist. The interface and
-scene tools below are planned. Each stage has a usable result of its own.
+The [review engine and browser API](api.md) and the [single animation
+viewer](README.md) are available. Later stages are planned.
 
 ## 1. Preview one animation
 
