@@ -4,8 +4,8 @@
 
 The first release should let an artist, developer or agent open a local Spine
 export, reproduce a visual issue and check the delivery before integration.
-The [review engine and browser API](api.md) and the [single animation
-viewer](README.md) are available. Later stages are planned.
+The [review engine and browser API](api.md) and the [delivery viewer](README.md)
+are available. In-game performance verification depends on the target game.
 
 ## 1. Preview one animation
 
@@ -115,8 +115,7 @@ The source export stays byte-for-byte unchanged.
   for playback. Align the renderer and review runtime with the export version.
   Reuse small game components or helpers when they work independently of
   game startup, ECS and services.
-- Start with a compact dark interface and English labels. Keep labels together
-  for later localization. Solid owns selection and controls. Pixi owns drawing,
+- The compact dark interface supports Russian and English. Solid owns selection and controls. Pixi owns drawing,
   playback and resource disposal. Keep the CLI and core independent of the UI.
 - Use [PixiJS DevTools](https://pixijs.io/devtools/docs/guide/features/scene/)
   for inspecting the live object tree and experimenting with properties.

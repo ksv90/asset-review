@@ -1,6 +1,8 @@
 import { Application, ImageSource, Sprite, Texture } from 'pixi.js';
 import { AtlasAttachmentLoader, SkeletonJson, Spine, SpineTexture, TextureAtlas } from '@esotericsoftware/spine-pixi-v8';
-import { binaryVersion, readBinary } from '../core/spine/binary.ts';
+import { binaryVersion, inspectable, readBinary } from '../core/spine/binary.ts';
+import { inspectSkeleton } from '../core/spine/skeleton.ts';
+import { defaults, type Variant } from '../core/schemas/config.ts';
 import { pageFile, requiredFile } from './files.ts';
 import { fitPose, zoomAt } from './camera.ts';
 
@@ -9,7 +11,9 @@ import { fitPose, zoomAt } from './camera.ts';
  *
  * Владеет текстурами одного экспорта. Освобождение ресурсов не затрагивает исходные файлы.
  */
-export const loadPreview = async (files: Map<string, File>, path: string) => {
+export const loadPreview = async (files: Map<string, File>, path: string, variant: Variant = defaults) => {
+  const pages: { name: string; width: number; height: number; bytes: number }[] = [];
+  let api: ReturnType<typeof inspectSkeleton> | undefined;
   const sources: ImageSource[] = [];
   let atlas: TextureAtlas | undefined;
   let view: Spine | Sprite | undefined;
@@ -29,6 +33,7 @@ export const loadPreview = async (files: Map<string, File>, path: string) => {
     }).catch(() => { throw new Error('Cannot decode ' + file.name); });
     const source = new ImageSource({ resource, alphaMode: 'premultiplied-alpha' });
     sources.push(source);
+    pages.push({ name: file.name, width: source.width, height: source.height, bytes: file.size });
     return source;
   };
   try {
@@ -37,7 +42,7 @@ export const loadPreview = async (files: Map<string, File>, path: string) => {
     if (/\.png$/i.test(path)) {
       view = new Sprite(new Texture({ source: await image(file, false) }));
     } else {
-      const atlasPath = path.replace(/\.[^.]+$/, '.atlas');
+      const atlasPath = variant?.atlas ?? path.replace(/\.[^.]+$/, '.atlas');
       const atlasFile = requiredFile(files, atlasPath);
       bytes += atlasFile.size;
       atlas = new TextureAtlas(await atlasFile.text());
@@ -53,6 +58,8 @@ export const loadPreview = async (files: Map<string, File>, path: string) => {
       }
       const skeletonData = binary ? readBinary(data, atlas) :
         new SkeletonJson(new AtlasAttachmentLoader(atlas)).readSkeletonData(data);
+      api = inspectSkeleton(binary ? inspectable(skeletonData) : data, path,
+        variant, undefined, []);
       view = new Spine({ skeletonData, autoUpdate: false });
     }
     view.label = path;
@@ -61,7 +68,7 @@ export const loadPreview = async (files: Map<string, File>, path: string) => {
     const skins = spine?.skeleton.data.skins.map(skin => skin.name) ?? [];
     return {
       view, spine, clips, skins, bytes, dispose,
-      pages: sources.map(source => source.width + ' × ' + source.height),
+      pages, api,
     };
   } catch (error) {
     dispose();
@@ -88,7 +95,9 @@ export const createViewport = async (host: HTMLElement, onZoom: (scale: number) 
   }
   const stage = app.stage;
   const render = () => app.render();
+  let framed: Parameters<typeof fitPose>[2] | undefined;
   const move = (x: number, y: number) => {
+    framed = undefined;
     stage.position.set(stage.x + x, stage.y + y);
     render();
   };
@@ -97,6 +106,7 @@ export const createViewport = async (host: HTMLElement, onZoom: (scale: number) 
     if (!host.clientWidth || !host.clientHeight) return;
     if (width === host.clientWidth && height === host.clientHeight) return;
     app.renderer.resize(host.clientWidth, host.clientHeight);
+    if (framed) return apply(fitPose(app.screen.width, app.screen.height, framed));
     move((app.screen.width - width) / 2, (app.screen.height - height) / 2);
   };
   const resize = new ResizeObserver(syncSize);
@@ -108,14 +118,16 @@ export const createViewport = async (host: HTMLElement, onZoom: (scale: number) 
     render();
   };
   const zoom = (scale: number, x = app.screen.width / 2, y = app.screen.height / 2) => {
+    framed = undefined;
     apply(zoomAt({ x: stage.x, y: stage.y, scale: stage.scale.x }, Math.max(0.01, Math.min(scale, 32)), x, y));
   };
   const fit = (asset: Preview) => {
     const bounds = asset.spine?.skeleton.getBoundsRect() ?? asset.view.getLocalBounds();
-    apply(fitPose(app.screen.width, app.screen.height, bounds));
+    framed = { x: bounds.x, y: bounds.y, width: bounds.width, height: bounds.height };
+    apply(fitPose(app.screen.width, app.screen.height, framed));
   };
   return {
-    render, move, fit, zoom,
+    app, render, move, fit, zoom,
     show(asset: Preview) {
       syncSize();
       stage.addChild(asset.view);

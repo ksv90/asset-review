@@ -8,7 +8,7 @@ import { resolvePage } from '../core/spine/page-path.ts';
 export const indexFiles = (entries: Iterable<readonly [string, File]>) => {
   const files = new Map<string, File>();
   for (const [path, file] of entries) {
-    if (!/\.(json|skel|atlas|png)$/i.test(path)) continue;
+    if (path.split('/').includes('.git') || path.split('/').at(-1) === '.DS_Store') continue;
     if (files.has(path)) throw new Error('Duplicate path: ' + path);
     files.set(path, file);
   }

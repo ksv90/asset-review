@@ -1,11 +1,16 @@
-import { createSignal, For, onCleanup, Show } from 'solid-js';
+import { diagnostic } from './diagnostics.ts';
+import { t, language, setLanguage } from './i18n.ts';
+import { createSignal, onCleanup, Show } from 'solid-js';
 import { render } from 'solid-js/web';
 import {
-  AlertCircle, ChevronDown, FilePlus2, FolderOpen, Layers, Maximize, Minus, Plus,
+  AlertCircle, PanelLeft, PanelRight, PanelBottom, Settings2, Play, FilePlus2, FolderOpen, Layers, Maximize, Minus, Plus,
   Scan, SquareDashed, X,
 } from 'lucide-solid';
-import { dropped, indexFiles } from './files.ts';
-import { createViewport, loadPreview } from './preview.ts';
+import { Assets, Divider, Findings, type Navigate } from './panels.tsx';
+import { openDelivery, type LocalDelivery } from './delivery.ts';
+import { createReview } from './review.ts';
+import { dropped } from './files.ts';
+import type { createViewport } from './preview.ts';
 import { createPlayer, type Player } from './player.ts';
 import { Inspector, Transport } from './controls.tsx';
 import './style.css';
@@ -20,11 +25,18 @@ const Viewer = () => {
   let files!: HTMLInputElement;
   let host!: HTMLDivElement;
   let viewport: Awaited<ReturnType<typeof createViewport>> | undefined;
-  let selection: ReturnType<typeof indexFiles> | undefined;
+  const review = createReview();
+  const [delivery, setDelivery] = createSignal<LocalDelivery>();
+  const [left, setLeft] = createSignal(!matchMedia('(max-width: 780px)').matches);
+  const [right, setRight] = createSignal(true);
+  const [bottom, setBottom] = createSignal(false);
+  const [leftSize, setLeftSize] = createSignal(236);
+  const [rightSize, setRightSize] = createSignal(308);
+  const [height, setHeight] = createSignal(180);
+  let settings!: HTMLInputElement;
   let generation = 0;
   const [player, setPlayer] = createSignal<Player>();
   const [path, setPath] = createSignal('');
-  const [choices, setChoices] = createSignal<string[]>([]);
   const [error, setError] = createSignal('');
   const [loading, setLoading] = createSignal(false);
   const [dragging, setDragging] = createSignal(false);
@@ -33,7 +45,7 @@ const Viewer = () => {
   const [color, setColor] = createSignal('#16181e');
   let opening: ReturnType<typeof createViewport> | undefined;
 
-  const open = async (source: string | ReturnType<typeof dropped>) => {
+  const open = async (source: string | ReturnType<typeof dropped>, focus?: Parameters<Navigate>[1]) => {
     const id = ++generation;
     setLoading(true);
     setError('');
@@ -42,22 +54,26 @@ const Viewer = () => {
     viewport?.render();
     try {
       if (typeof source !== 'string') {
-        selection = undefined;
-        setChoices([]);
+        review.reset();
+        setDelivery(undefined);
+        setBottom(false);
         setPath('');
         const entries = await source;
         if (id !== generation) return;
-        selection = indexFiles(entries);
-        setChoices(selection.choices);
+        setDelivery(openDelivery(entries));
       }
+      const selection = delivery();
       if (!selection) return;
       const name = typeof source === 'string' ? source : selection.choices[0];
       setPath(name);
-      opening ??= createViewport(host, setScale);
+      const preview = await import('./preview.ts');
+      if (id !== generation) return;
+      opening ??= preview.createViewport(host, setScale);
       const scene = await opening;
       if (id !== generation) return;
       viewport = scene;
-      const asset = await loadPreview(selection.files, name);
+      const variant = review.options().config?.variants?.[name];
+      const asset = await preview.loadPreview(selection.files, name, variant);
       if (id !== generation) {
         asset.dispose();
         return;
@@ -65,6 +81,13 @@ const Viewer = () => {
       const next = createPlayer(asset, scene.render);
       try {
         next.restart();
+        if (focus?.skin && asset.skins.includes(focus.skin)) next.selectSkin(focus.skin);
+        if (focus?.clip && asset.clips.some(clip => clip.name === focus.clip)) next.selectClip(focus.clip);
+        review.setErrors(previous => {
+          const errors = new Map(previous);
+          errors.delete(name);
+          return errors;
+        });
         setPlayer(next);
         scene.show(asset);
       } catch (reason) {
@@ -75,9 +98,32 @@ const Viewer = () => {
     } catch (reason) {
       if (id !== generation) return;
       if (!viewport) opening = undefined;
-      setError(reason instanceof Error ? reason.message : String(reason));
+      const message = reason instanceof Error ? reason.message : String(reason);
+      setError(message);
+      if (path()) review.setErrors(previous => new Map(previous).set(path(), message));
     } finally {
       if (id === generation) setLoading(false);
+    }
+  };
+  const navigate: Navigate = (file, focus) => {
+    if (matchMedia('(max-width: 780px)').matches) setLeft(false);
+    const active = player();
+    if (active && path() === file && focus) {
+      if (focus.clip && active.asset.clips.some(c => c.name === focus.clip)) active.selectClip(focus.clip);
+      if (focus.skin && active.asset.skins.includes(focus.skin)) active.selectSkin(focus.skin);
+      return;
+    }
+    void open(file, focus);
+  };
+  const settingsChanged = async (file?: File) => {
+    const current = delivery();
+    try {
+      await review.configure(file);
+      if (delivery() === current) await open(path());
+    } catch (error) {
+      if (current !== delivery()) return;
+      review.setFailure(String(error));
+      setBottom(true);
     }
   };
   const choose = (input: HTMLInputElement) => {
@@ -90,11 +136,11 @@ const Viewer = () => {
   onCleanup(() => {
     generation++;
     player()?.destroy();
-    void opening?.then(scene => scene.destroy());
+    void opening?.then(scene => scene.destroy(), () => {});
   });
   const zoom = (factor: number) => viewport?.zoom(scale() * factor);
-  const folderButton = () => <button class="primary" onClick={() => folder.click()}><FolderOpen/>Open folder</button>;
-  const fileButton = () => <button class="border" onClick={() => files.click()}><FilePlus2/>Open files</button>;
+  const folderButton = () => <button class={delivery() ? "border" : "primary"} onClick={() => folder.click()}><FolderOpen/>{t('Open folder')}</button>;
+  const fileButton = () => <button class="border" onClick={() => files.click()}><FilePlus2/>{t('Open files')}</button>;
   return <main onDragOver={event => {
     event.preventDefault();
     setDragging(true);
@@ -107,32 +153,54 @@ const Viewer = () => {
   }}>
     <input hidden type="file" ref={input => { folder = input; input.webkitdirectory = true; }} multiple onChange={e => choose(e.currentTarget)}/>
     <input hidden type="file" ref={files} multiple accept=".json,.skel,.atlas,.png" onChange={e => choose(e.currentTarget)}/>
+    <input hidden type="file" ref={settings} accept=".json" onChange={event => {
+      const file = event.currentTarget.files?.[0];
+      if (file) void settingsChanged(file);
+      event.currentTarget.value = '';
+    }}/>
     <header>
       <Layers class="logo" size={25}/><h1>Asset Review</h1>
-      <Show when={choices().length} fallback={<span class="version">Spine 4.2</span>}>
-        <div class="select source">
-          <select aria-label="Asset" title={path()} value={path()} onChange={e => void open(e.currentTarget.value)}>
-            <For each={choices()}>{name => <option value={name}>{name}</option>}</For>
-          </select>
-          <ChevronDown size={15}/>
-        </div>
-      </Show>
-      <Show when={player()}>{fileButton()}{folderButton()}</Show>
+      <Show when={delivery()} keyed fallback={<span class="version">Spine 4.2</span>}>{source => <>
+        {folderButton()}{fileButton()}
+        <span class="root-name" title={source.root}>{source.root || t('Local files')}</span>
+        <button title={review.label() || t('Load config or ReviewOptions JSON')} onClick={() => settings.click()}>
+          <Settings2/>{review.label() || t('Options')}
+        </button>
+        <Show when={review.label()}><button title={t('Clear options')} onClick={() => void settingsChanged()}><X/></button></Show>
+        <button class="primary" onClick={() => {
+          setBottom(true);
+          if (review.running()) review.cancel();
+          else review.run(source);
+        }}><Play/>{t(review.running() ? 'Cancel' : 'Run checks')}</button>
+        <button title={t('Assets')} aria-pressed={left()} onClick={() => setLeft(!left())}><PanelLeft/></button>
+        <button title={t('Inspector')} aria-pressed={right()} onClick={() => setRight(!right())}><PanelRight/></button>
+        <button title={t('Results')} aria-pressed={bottom()} onClick={() => setBottom(!bottom())}><PanelBottom/></button>
+      </>}</Show>
+      <div class="language" role="group" aria-label={t('Language')}>
+        <button lang="ru" title="Русский" aria-pressed={language() === 'ru'} onClick={() => setLanguage('ru')}>RU</button>
+        <button lang="en" title="English" aria-pressed={language() === 'en'} onClick={() => setLanguage('en')}>EN</button>
+      </div>
     </header>
-    <div class="workspace">
+    <div class="workspace" style={{ '--left': leftSize() + 'px', '--right': rightSize() + 'px' }}>
+      <Show when={delivery()} keyed>{source =>
+        <div class="left-panel" hidden={!left()}>
+          <Assets delivery={source} review={review} path={path()} navigate={navigate}/>
+          <Divider side="left" size={leftSize()} resize={v => setLeftSize(Math.max(165, Math.min(v, 460)))}/>
+        </div>}
+      </Show>
       <div class="stage">
         <Show when={player()} keyed>{p => <nav>
           <span class="filename">{path().split('/').at(-1)}</span>
-          <input type="color" title="Background" aria-label="Background" value={color()} onInput={e => {
+          <input type="color" title={t('Background')} aria-label={t('Background')} value={color()} onInput={e => {
             setColor(e.currentTarget.value);
             setChecker(false);
           }}/>
-          <button title="Checkerboard" aria-pressed={checker()} onClick={() => setChecker(!checker())}><SquareDashed/></button>
-          <button title="Zoom out" onClick={() => zoom(0.8)}><Minus/></button>
-          <button title="Actual size" onClick={() => viewport?.zoom(1)}>{Math.round(scale() * 100)}%</button>
-          <button title="Zoom in" onClick={() => zoom(1.25)}><Plus/></button>
-          <button title="Fit" onClick={() => viewport?.fit(p.asset)}><Scan/></button>
-          <button title="Fullscreen" onClick={() => document.fullscreenElement
+          <button title={t('Checkerboard')} aria-pressed={checker()} onClick={() => setChecker(!checker())}><SquareDashed/></button>
+          <button title={t('Zoom out')} onClick={() => zoom(0.8)}><Minus/></button>
+          <button title={t('Actual size')} onClick={() => viewport?.zoom(1)}>{Math.round(scale() * 100)}%</button>
+          <button title={t('Zoom in')} onClick={() => zoom(1.25)}><Plus/></button>
+          <button title={t('Fit')} onClick={() => viewport?.fit(p.asset)}><Scan/></button>
+          <button title={t('Fullscreen')} onClick={() => document.fullscreenElement
             ? document.exitFullscreen() : host.parentElement?.requestFullscreen()}><Maximize/></button>
         </nav>}</Show>
         <div ref={host} class="canvas" classList={{ checker: checker(), empty: !player() }}
@@ -148,25 +216,38 @@ const Viewer = () => {
           }}/>
         <Show when={!player()}>
           <div class="welcome">
-            <Show when={!loading()} fallback={<p role="status">Opening export…</p>}>
+            <Show when={!loading()} fallback={<p role="status">{t('Opening export…')}</p>}>
+              <Show when={!delivery()}>
               <div class="art"><Layers size={56} strokeWidth={1.4}/></div>
-              <h2>Drop a Spine export here</h2>
-              <p>Open a folder or drop the skeleton, atlas and PNG files.</p>
+              <h2>{t('Drop a Spine export here')}</h2>
+              <p>{t('Open a folder or drop the skeleton, atlas and PNG files.')}</p>
               <div class="actions">{folderButton()}{fileButton()}</div>
-              <div class="formats"><For each={['JSON', 'SKEL', 'ATLAS', 'PNG']}>{text => <span>{text}</span>}</For></div>
-              <small>Files stay on your device</small>
+              <div class="formats"><span>JSON</span><span>SKEL</span><span>ATLAS</span><span>PNG</span></div>
+              <small>{t('Files stay on your device')}</small>
+              </Show>
+              <Show when={delivery()}><h2>{t('Preview unavailable')}</h2><p>{path()}</p></Show>
               <Show when={error()}><div role="alert">
-                <AlertCircle/><span>{error()}</span><button title="Dismiss" onClick={() => setError('')}><X/></button>
+                <AlertCircle/><span>{diagnostic(error())}</span>
               </div></Show>
             </Show>
           </div>
         </Show>
         <Show when={player()} keyed>{p => <Show when={p.asset.spine}><Transport player={p}/></Show>}</Show>
       </div>
-      <Show when={player()} keyed>{p => <Inspector player={p}/>}</Show>
+      <Show when={player()} keyed>{p =>
+        <div class="right-panel" hidden={!right()}>
+          <Divider side="right" size={rightSize()} resize={v => setRightSize(Math.max(245, Math.min(v, 500)))}/>
+          <Inspector player={p} app={viewport!.app} checking={review.running()}/>
+        </div>}
+      </Show>
     </div>
-    <Show when={dragging()}><div class="drop"><FolderOpen size={42}/>Drop to open</div></Show>
+    <div class="bottom-panel" hidden={!bottom()} style={{ height: height() + 'px' }}>
+      <Divider side="bottom" size={height()} resize={v => setHeight(Math.max(110, Math.min(v, window.innerHeight * 0.6)))}/>
+      <Findings review={review} path={path()} navigate={navigate} close={() => setBottom(false)}/>
+    </div>
+    <Show when={dragging()}><div class="drop"><FolderOpen size={42}/>{t('Drop to open')}</div></Show>
   </main>;
 };
 
+document.documentElement.lang = language();
 render(Viewer, document.getElementById('root')!);

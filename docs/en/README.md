@@ -33,6 +33,23 @@ Select a clip and skin in the inspector. Seeking pauses playback. Drag to pan
 and use the wheel to zoom. **Fit** frames the current pose. Switching clips
 or skins preserves the camera. Run `pnpm build` to build into `dist/viewer/`.
 
+## Review a folder
+
+Use **RU / EN** to switch languages. The browser remembers your choice. Open
+the delivery root and select an asset in the tree. **Options** accepts a
+separate configuration or ReviewOptions JSON file. Paths are relative to
+the selected folder. Load options again when switching deliveries.
+
+**Run checks** runs the engine in a Web Worker for the whole folder. Filtering
+by selection keeps global findings visible. Click a result to open its linked
+export. **Report** saves report.json for the next comparison. The interface
+language does not change report data.
+
+Suggestions based on similar JSON timelines require visual inspection.
+The inspector lets you copy public names and measure FPS and frame times
+for one copy, typical and peak loads. Compare runs on the same device with
+identical settings and confirm the result in the game.
+
 ## Guides
 
 - [CLI and input files](usage.md) covers scenarios, cloud listings, reskins and PDF export.
