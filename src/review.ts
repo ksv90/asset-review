@@ -4,6 +4,7 @@ import { inventory, digest } from './files.ts';
 import { message, scoped, type Result } from './report.ts';
 import { inspectAtlas, type Atlas } from './spine/atlas.ts';
 import { playback, runtime, type Clips } from './spine/playback.ts';
+import { binaryVersion, inspectable, readBinary } from './spine/binary.ts';
 import { inspectSkeleton } from './spine/skeleton.ts';
 import { reviewPublicApi } from './spine/public-api.ts';
 
@@ -76,7 +77,24 @@ export const review = (root: string, config: Config = configSchema.parse({})) =>
     note('R04', 'unverified', 'Visual review required for layout and dynamic values');
     let raw: object | undefined;
     if (/\.skel$/i.test(file)) {
-      note('S07', 'unverified', 'Binary reader not enabled');
+      const bytes = Uint8Array.from(input.read(file));
+      const version = binaryVersion(bytes);
+      if (!version || !/^4\.2\./.test(version)) note('S07', 'unverified', 'Unsupported binary header: ' + (version ?? 'unknown'));
+      else if (!atlas) note('S07', 'unverified', 'Binary decoding requires the atlas');
+      else {
+        try {
+          const data = readBinary(bytes, atlas.atlas);
+          entry.api = inspectSkeleton(inspectable(data), file, variant, atlas, results);
+          raw = data;
+          note('S07', 'pass', version);
+        } catch (error) {
+          const detail = message(error);
+          if (detail.includes('Region not found in atlas')) {
+            note(detail.includes('sequence:') ? 'S06' : 'S05', 'mismatch', detail);
+            note('S07', 'unverified', 'Binary decoding stopped at missing region');
+          } else note('S07', 'mismatch', detail);
+        }
+      }
     } else {
       try {
         raw = JSON.parse(input.read(file).toString('utf8').replace(/^\uFEFF/, ''));

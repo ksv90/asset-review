@@ -14,8 +14,9 @@ pnpm review ./revised --previous ./reports/first/report.json --out ./reports/sec
 ```
 
 Use a new output folder outside the delivery each time. Keep configuration
-and reports separate from exports. All JSON files under the input folder are
-treated as skeletons. Symlinks are skipped. Use trusted local exports.
+and reports separate from exports. All JSON and `.skel` files under the input folder
+are treated as skeletons. Binary decoding requires an atlas and stops at the
+first missing region. Symlinks are skipped. Use trusted local exports.
 No cloud credentials or network access are needed for review.
 
 ## Options
@@ -56,7 +57,7 @@ Keep diagnostic paths and internal metadata out of reports sent externally.
 
 [Tests](../../test/) cover paths, PNGs, regions, sequences, names, API changes,
 map consistency, clip and skin sampling, optional event playback and CLI behavior.
-Binary skeletons, incompatible versions and unavailable checks are reported
+Incompatible versions and unavailable checks are reported
 as unverified. Clip sampling cannot confirm layout, blending quality, text
 insertion, legibility or intended behavior. Inspect these visually.
 

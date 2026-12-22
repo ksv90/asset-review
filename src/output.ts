@@ -35,7 +35,6 @@ const concise = (finding: Result) => {
     'No donor map supplied': 'Нужна карта исходной игры, если проверяется рескин.',
     'No cloud listing': 'Список файлов из облака не передан.',
     'Load unavailable': 'Не удалось загрузить скелет.',
-    'Binary reader not enabled': 'Бинарный формат не проверен.',
   };
   return messages[detail] ?? detail.replace('Region not found in atlas: ', 'В атласе отсутствует регион ')
     .replace(' (region attachment: ', ' (вложение ').replace('outside ', 'вне границ ').replace(': atlas ', ': атлас ');

@@ -61,3 +61,18 @@ test('R01–R03 play tracks and compare event data, count and timing', t => {
     assert.equal(result.results.find(r => r.check === 'R05')?.status, 'mismatch');
   }
 });
+
+test('S07 reads a Spine 4.2 binary with one root bone and isolates a truncated copy', t => {
+  const version = Buffer.from('4.2.43');
+  const bytes = Buffer.concat([
+    Buffer.alloc(8), Buffer.from([version.length + 1]), version, Buffer.alloc(21),
+    Buffer.from([0, 1, 5]), Buffer.from('root'), Buffer.alloc(34), Buffer.alloc(9),
+  ]);
+  const root = fixture(t, {
+    'icon.png': png, 'a.atlas': atlasText, 'a.skel': bytes,
+    'b.atlas': atlasText, 'b.skel': bytes.subarray(0, 20),
+  });
+  const { results } = review(root);
+  assert.deepEqual(results.filter(r => r.check === 'S07').map(r => r.status), ['pass', 'mismatch']);
+  assert.equal(results.find(r => r.file === 'a.skel' && r.check === 'R01')?.status, 'pass');
+});

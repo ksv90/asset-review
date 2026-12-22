@@ -1,6 +1,6 @@
 import {
   AnimationState, AnimationStateData, AtlasAttachmentLoader, EventTimeline, Physics, Skeleton,
-  SkeletonJson, type Event, type SkeletonData, type TextureAtlas,
+  SkeletonJson, type Event, SkeletonData, type TextureAtlas,
 } from '@esotericsoftware/spine-core';
 import type { Variant } from '../config.ts';
 import { message, scoped, type Result } from '../report.ts';
@@ -77,7 +77,7 @@ const simulate = (data: SkeletonData, scenario: Variant['scenarios'][number]) =>
 
 export const playback = (raw: object, atlas: TextureAtlas, variant: Variant, file: string, results: Result[]) => {
   const note = scoped(results, file);
-  const data = new SkeletonJson(new AtlasAttachmentLoader(atlas)).readSkeletonData(raw);
+  const data = raw instanceof SkeletonData ? raw : new SkeletonJson(new AtlasAttachmentLoader(atlas)).readSkeletonData(raw);
   pose(data);
   note('R01', 'pass', 'Spine Core ' + runtime);
   try {
