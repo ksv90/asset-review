@@ -25,3 +25,6 @@ pnpm check
 
 См. [контракт передачи Spine](https://game-docs.globo-games-4716.chatgpt.site/ru/development/spine-handoff)
 и [процедуру приёмки](https://game-docs.globo-games-4716.chatgpt.site/ru/workflows/asset-review).
+
+[Тесты атласа](../../test/atlas.test.ts) проверяют регистр путей страниц,
+декодирование PNG и границы повёрнутых регионов (S02–S04) на Spine Core 4.2.120.
