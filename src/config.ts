@@ -6,12 +6,15 @@ const binding = z.union([
   z.strictObject({ kind: z.literal('attachment'), name, skin: name, slot: name }),
 ]);
 const expectedEvent = z.strictObject({
-  name, time: z.number().nonnegative(), track: z.int().nonnegative().default(0),
+  name, clip: name.optional(), time: z.number().nonnegative(), track: z.int().nonnegative().default(0),
   int: z.int().optional(), float: z.number().optional(), string: z.string().nullable().optional(),
 });
 const scenario = z.strictObject({
   name, skin: name.optional(), seconds: z.number().positive().max(120),
-  tracks: z.array(z.array(z.strictObject({ clip: name, loop: z.boolean().default(false) })).min(1)).min(1),
+  mix: z.number().nonnegative().default(0),
+  tracks: z.array(z.array(z.strictObject({
+    clip: name, loop: z.boolean().default(false), completions: z.int().nonnegative().optional(),
+  })).min(1)).min(1),
   events: z.array(expectedEvent).optional(), tolerance: z.number().nonnegative().default(1 / 60),
 });
 const variant = z.strictObject({

@@ -51,16 +51,24 @@ const smoke = (data: SkeletonData) => {
 
 const simulate = (data: SkeletonData, scenario: Variant['scenarios'][number]) => {
   const skeleton = pose(data, scenario.skin);
-  const state = new AnimationState(new AnimationStateData(data));
-  const events: (ReturnType<typeof payload> & { time: number; track: number })[] = [];
+  const settings = new AnimationStateData(data);
+  settings.defaultMix = scenario.mix;
+  const state = new AnimationState(settings);
+  const events: (ReturnType<typeof payload> & { time: number; track: number; clip: string })[] = [];
+  const trace: { track: number; clip: string; started: number | null; completions: number; expected?: number }[] = [];
   let time = 0;
   state.addListener({ event: (entry, event) => {
-    events.push({ time, track: entry.trackIndex, ...payload(event) });
+    events.push({ time, track: entry.trackIndex, clip: entry.animation?.name ?? '', ...payload(event) });
   } });
   scenario.tracks.forEach((clips, track) => {
-    clips.forEach(({ clip, loop }, i) => {
-      if (i === 0) state.setAnimation(track, clip, loop);
-      else state.addAnimation(track, clip, loop, 0);
+    clips.forEach(({ clip, loop, completions }, i) => {
+      const entry = i === 0 ? state.setAnimation(track, clip, loop) : state.addAnimation(track, clip, loop, 0);
+      const item = { track, clip, started: i === 0 ? 0 : null as number | null, completions: 0, expected: completions };
+      trace.push(item);
+      entry.listener = {
+        start: () => { item.started = time; },
+        complete: () => { item.completions++; },
+      };
     });
   });
   for (let frame = 0; frame <= Math.ceil(scenario.seconds * 60); frame++) {
@@ -72,7 +80,7 @@ const simulate = (data: SkeletonData, scenario: Variant['scenarios'][number]) =>
     skeleton.update(delta);
     skeleton.updateWorldTransform(Physics.update);
   }
-  return events;
+  return { events, trace };
 };
 
 export const playback = (raw: object, atlas: TextureAtlas, variant: Variant, file: string, results: Result[]) => {
@@ -89,8 +97,16 @@ export const playback = (raw: object, atlas: TextureAtlas, variant: Variant, fil
   if (!variant.scenarios.length) note('R03', 'unverified', 'No event scenario supplied');
   for (const scenario of variant.scenarios) {
     try {
-      const observed = simulate(data, scenario);
-      note('R02', 'pass', scenario.name);
+      const { events: observed, trace } = simulate(data, scenario);
+      const traceDetail = scenario.name + ' ' + JSON.stringify(trace);
+      const wrongCount = trace.some(t => t.expected !== undefined && t.expected !== t.completions);
+      const truncated = trace.some(t => t.started === null);
+      const status = wrongCount ? 'mismatch' : truncated ? 'unverified' : 'pass';
+      note('R02', status, traceDetail);
+      if (truncated) {
+        note('R03', 'unverified', scenario.name + ': some clips never started in the observation window');
+        continue;
+      }
       const expected = scenario.events;
       if (!expected) {
         note('R03', 'unverified', scenario.name + ' no expected events');

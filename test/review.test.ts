@@ -76,3 +76,27 @@ test('S07 reads a Spine 4.2 binary with one root bone and isolates a truncated c
   assert.deepEqual(results.filter(r => r.check === 'S07').map(r => r.status), ['pass', 'mismatch']);
   assert.equal(results.find(r => r.file === 'a.skel' && r.check === 'R01')?.status, 'pass');
 });
+
+test('Queued clips outside the observation window cannot silently pass', t => {
+  const root = fixture(t, valid);
+  const scenario = { name: 'short', seconds: 0.01, tracks: [[{ clip: 'start' }, { clip: 'idle' }]], events: [] };
+  const config = configSchema.parse({ variants: { 'a.json': { scenarios: [scenario] } } });
+  const { results } = review(root, config);
+  assert.ok(results.some(r => r.check === 'R02' && r.status === 'unverified'));
+  assert.ok(results.some(r => r.check === 'R03' && r.status === 'unverified'));
+});
+
+test('Loop count and source clip are verified independently', t => {
+  const root = fixture(t, valid);
+  for (const completions of [2, 3]) {
+    const scenario = {
+      name: 'loop', seconds: 0.25, tracks: [[{ clip: 'start', loop: true, completions }]],
+      events: [0.1, 0.2].map(time => ({ name: 'show', time, clip: completions === 2 ? 'idle' : 'start' })),
+    };
+    const config = configSchema.parse({ variants: { 'a.json': { scenarios: [scenario] } } });
+    const { results } = review(root, config);
+    const status = (id: string) => results.findLast(r => r.check === id)?.status;
+    assert.equal(status('R02'), completions === 2 ? 'pass' : 'mismatch');
+    assert.equal(status('R03'), completions === 2 ? 'mismatch' : 'pass');
+  }
+});

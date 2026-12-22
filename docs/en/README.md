@@ -36,6 +36,9 @@ No cloud credentials or network access are needed for review.
   Mark preview exceptions explicitly. The byte budget in the example is illustrative.
 - Each track contains clips in playback order. Events are compared in observed
   order at 60 steps per second, with time in seconds since scenario start.
+  Use scenario `mix` for transition duration in seconds, `completions` per
+  clip for the expected number of completed cycles and event `clip` for its
+  expected source. A queued clip that never starts leaves the scenario open.
   The default tolerance is one step. Event track defaults to zero. Supply
   `int`, `float` and `string` only when required. An empty events array
   expects silence. The [schema](../../src/config.ts) lists all options.
