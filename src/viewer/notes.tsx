@@ -1,5 +1,7 @@
 import { createSignal, For, Show } from 'solid-js';
-import { Camera, Download, FileUp, Printer, X } from 'lucide-solid';
+import { ShareDialog } from './share-dialog.tsx';
+import { frameFile } from './share.ts';
+import { Share2, Camera, Download, FileUp, Printer, X } from 'lucide-solid';
 import type { FrameNote } from '../core/schemas/visual.ts';
 import type { ReviewSession } from './review.ts';
 import { numberText, t } from './i18n.ts';
@@ -33,6 +35,7 @@ export const Notes = (props: Props) => {
   const [decision, setDecision] = createSignal<FrameNote['decision']>('question');
   const [error, setError] = createSignal<Parameters<typeof t>[0]>();
   const [busy, setBusy] = createSignal(false);
+  let share!: (prepare: () => Promise<File>) => void;
   let dialog!: HTMLDialogElement;
   let input!: HTMLInputElement;
   const edit = (note?: FrameNote) => {
@@ -53,10 +56,13 @@ export const Notes = (props: Props) => {
       edit();
     } else dialog.close();
   };
+  const shareFrame = (note: FrameNote) => share(() => frameFile(note,
+    note.id + ' · ' + t(decisions[note.decision]), caption(note)));
+  const withEdits = (frame: FrameNote) => ({ ...frame, note: text().trim(), decision: decision() });
   const submit = () => {
     const current = draft();
     if (!current || !text().trim() || !session.report()) return;
-    const updated = { ...current, note: text().trim(), decision: decision() };
+    const updated = withEdits(current);
     const notes = session.notes().slice();
     const index = notes.findIndex(item => item.id === current.id);
     if (index === -1) notes.push(updated);
@@ -102,6 +108,7 @@ export const Notes = (props: Props) => {
   };
   return <dialog class="notes" ref={dialog} aria-labelledby="notes-title"
     onCancel={e => { e.preventDefault(); if (!busy()) close(); }}>
+    <ShareDialog register={show => { share = show; }}/>
     <div class="notes-head">
       <h2 id="notes-title">{draft() ? t('Review a frame') : t('Frame notes')}</h2>
       <small>{session.report() && t('Snapshot') + ' ' + session.report()!.snapshot.slice(0, 12)}</small>
@@ -124,6 +131,7 @@ export const Notes = (props: Props) => {
               <small>{caption(note)}</small>
               <p>{note.note}</p>
               <button onClick={() => { dialog.close(); props.restore(note); }}>{t('Open frame')}</button>
+              <button onClick={() => shareFrame(note)}><Share2/>{t('Share')}</button>
               <button onClick={() => edit(note)}>{t('Edit')}</button>
               <button onClick={() => {
                 if (confirm(t('Delete this note and screenshot?'))) {
@@ -144,6 +152,10 @@ export const Notes = (props: Props) => {
         <button class="primary" onClick={() => void output('json')}><Download/>{t('Save JSON')}</button>
         <button class="border" onClick={() => void output('zip')}>{t('Markdown + PNG')}</button>
         <button class="border" onClick={() => void output('pdf')}><Printer/>{t('Print / PDF')}</button>
+        <button class="border" onClick={() => {
+          const report = session.report();
+          if (report) share(async () => (await import('./pdf.ts')).reportFile(report));
+        }}><Share2/>{t('Share PDF')}</button>
       </fieldset>
       <small>{t('Save JSON to reopen these notes with the same files.')} {t('Print and Markdown summaries use Russian.')}</small>
     </>}>{frame =>
@@ -162,6 +174,9 @@ export const Notes = (props: Props) => {
             onInput={e => setText(e.currentTarget.value)}/>
         </label>
         <div>
+          <button class="border share-frame" type="button" onClick={() => shareFrame(withEdits(frame))}>
+            <Share2/>{t('Share')}
+          </button>
           <button type="button" onClick={close}>{t('Cancel')}</button>
           <button class="primary" disabled={!session.report() || !text().trim()}><Camera/>{t('Save note')}</button>
         </div>

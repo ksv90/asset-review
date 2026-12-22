@@ -9,6 +9,18 @@ const storageKey = 'asset-review.language';
  * Исходные подписи служат английским переводом. Имена из экспорта остаются за пределами словаря.
  */
 const russian = {
+  'User guide': 'Справка',
+  'Share': 'Поделиться',
+  'Share PDF': 'Поделиться PDF',
+  'Preparing file…': 'Подготовка файла…',
+  'Download file': 'Скачать файл',
+  'Copy image': 'Скопировать изображение',
+  'Could not prepare the file.': 'Не удалось подготовить файл.',
+  'The PDF includes the checks and all saved frame notes and screenshots.': 'В PDF войдут результаты проверки, все сохранённые замечания и снимки.',
+  'Choose Telegram in the share menu. If it is missing, download the file and attach it in the chat.': 'Выберите Telegram в меню «Поделиться». Если его нет в списке, скачайте файл и прикрепите его в чате.',
+  'To send via Telegram, download the file and attach it in the chat.': 'Чтобы отправить в Telegram, скачайте файл и прикрепите его в чате.',
+  'Sharing failed. Download the file and attach it to your message.': 'Не удалось открыть меню отправки. Скачайте файл и прикрепите его к сообщению.',
+  'Could not copy the image. Download the file instead.': 'Не удалось скопировать изображение. Скачайте файл.',
   'Previous frame': 'Предыдущий кадр',
   'Next frame': 'Следующий кадр',
   'Events': 'События',

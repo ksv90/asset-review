@@ -1,3 +1,4 @@
+import { wrapLines } from '../src/viewer/share.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { fitPose, zoomAt } from '../src/viewer/camera.ts';
@@ -54,4 +55,21 @@ test('frame stepping snaps both ways and respects fractional or zero-length clip
   assert.equal(stepTime(1.01, 1.01, 24, -1), 1);
   assert.equal(stepTime(0, 1, 24, -1), 0);
   assert.equal(stepTime(0, 0, 24, 1), 0);
+});
+
+test('shared frames wrap words, multiline notes and unbroken paths without losing characters', () => {
+  const fits = (line: string) => line.length <= 8;
+  assert.deepEqual(wrapLines('Первый кадр\n\nNext', fits), ['Первый', 'кадр', '', 'Next']);
+  const path = 'symbols/long-name/idle_123456789.json';
+  const lines = wrapLines(path, fits);
+  assert.ok(lines.every(fits));
+  assert.equal(lines.join(''), path);
+});
+
+test('Actual size centers small and oversized poses without scaling them', () => {
+  for (const size of [40, 4000]) {
+    const bounds = { x: -120, y: 20, width: size, height: size };
+    assert.deepEqual(fitPose(800, 500, bounds, 'actual'),
+      { x: 520 - size / 2, y: 230 - size / 2, scale: 1 });
+  }
 });

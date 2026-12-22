@@ -29,8 +29,10 @@ Select the export folder or drop a JSON or SKEL file with its same-stem atlas
 and PNG pages. Use a folder for nested paths. You can also open a single PNG.
 Files stay on your device.
 
-Exports open paused. Select a clip to start playback. Choose a skin in the
-inspector. Seeking, stepping a frame or clicking an event pauses playback.
+Spine animations open paused at 100% zoom, centered on the first pose.
+Standalone PNGs fit the window. The **User guide** button beside RU / EN
+opens help in the selected language in a new tab.
+Select a clip to start playback. Choose a skin in the inspector. Seeking, stepping a frame or clicking an event pauses playback.
 Hover over a control or focus it with Tab to see its action. Drag to pan
 and use the wheel to zoom. **Fit** frames the current pose. Switching clips
 or skins preserves the camera. Run `pnpm build` to build into `dist/viewer/`.
@@ -68,6 +70,18 @@ the test. The warning threshold is a precaution, not a device rating.
    JSON. Import replaces the current notes and requires a matching snapshot.
    **Open frame** restores the asset, clip, skin, time, background and camera.
    Use the note ID to match the screenshot to the printed report.
+
+## Share a frame or report
+
+Click **Share** in the camera dialog or beside a saved note. An empty comment
+shares the original PNG. Otherwise the image includes the decision, frame
+context and comment. Sharing a draft leaves it unsaved.
+
+Choose **Frame notes → Share PDF** for a Russian report with technical results
+and all saved notes and screenshots. The browser generates the file locally.
+Check the contents before sharing. Choose **Share** to open the device menu
+and select a recipient in Telegram or another app. If file sharing is unavailable
+or the receiving app fails, use **Copy image** where supported or **Download file**.
 
 ## Guides
 

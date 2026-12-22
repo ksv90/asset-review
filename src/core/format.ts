@@ -1,3 +1,4 @@
+import type { FrameNote } from './schemas/visual.ts';
 import type { Report } from './compare.ts';
 import { framePath, readNotes } from './visual.ts';
 import { digest } from './files.ts';
@@ -65,14 +66,17 @@ const concise = (finding: Result) => {
     .replace(' (region attachment: ', ' (вложение ').replace('outside ', 'вне границ ').replace(': atlas ', ': атлас ');
 };
 
+type SummaryItem =
+  | { kind: 'section'; text: string }
+  | { kind: 'row'; id: string; name: string; details: string }
+  | { kind: 'frame'; title: string; context: string; note: FrameNote };
+
 /**
- * Builds the Russian Markdown and HTML summaries in memory. Counts individual findings before
- * grouping repeated messages.
+ * Keeps grouping, finding IDs and frame captions identical across the three report formats.
  *
- * Готовит русские сводки Markdown и HTML в памяти. Подсчитывает отдельные наблюдения до
- * группировки повторов.
+ * Сохраняет группировку, коды замечаний и подписи кадров во всех трёх форматах отчёта.
  */
-export const format = (report: Report) => {
+export const summarize = (report: Report) => {
   const failures = report.results.filter(r => r.status === 'mismatch');
   const open = report.results.filter(r => r.status === 'unverified');
   const title = 'Проверка поставки Spine';
@@ -80,34 +84,13 @@ export const format = (report: Report) => {
     (report.listedAt ? ' · Список облака от ' + report.listedAt.slice(0, 10) : '');
   const counts = [report.animations.length, report.animations.filter(a => a.clips).length, failures.length, open.length];
   const labels = ['Экспортов', 'Загружено', 'Расхождений', 'Не проверено'];
-  const stats = counts.map((n, i) => '<div><b>' + n + '</b>' + labels[i] + '</div>').join('');
   const notes = report.visual?.length ? readNotes(report, report) : [];
   const scope = notes.length
     ? 'Визуальные замечания приведены отдельно. Автоматические проверки не закрывают вопросы по кадрам.'
     : 'Техническая проверка без отрисовки. Для решения о готовности нужен просмотр анимаций.';
-  const md = ['# ' + title, code(info), counts.map((n, i) => labels[i] + ' — ' + n).join(' · '), scope];
-  const html = ['<!doctype html><html lang="ru"><meta charset="utf-8">',
-    '<meta http-equiv="Content-Security-Policy" content="default-src &apos;none&apos;;img-src data:;style-src &apos;unsafe-inline&apos;">',
-    '<title>' + title + '</title><style>' + styles + '</style><main><small>' + escape(info) + '</small>',
-    '<h1>' + title + '</h1><header>' + stats + '</header><p>' + scope + '</p>'];
-  /**
-   * Starts the same section in both summaries.
-   *
-   * Начинает одинаковый раздел в обеих сводках.
-   */
-  const section = (text: string) => {
-    md.push('## ' + text);
-    html.push('<h2>' + text + '</h2>');
-  };
-  /**
-   * Adds a finding or group to both document formats.
-   *
-   * Добавляет замечание или группу в оба формата.
-   */
-  const row = (id: string, name: string, details: string) => {
-    md.push('- **' + id + '** ' + code(name) + ' — ' + code(details));
-    html.push('<article><strong>' + id + '</strong> ' + code(name) + '<p>' + escape(details) + '</p></article>');
-  };
+  const items: SummaryItem[] = [];
+  const section = (text: string) => items.push({ kind: 'section', text });
+  const row = (id: string, name: string, details: string) => items.push({ kind: 'row', id, name, details });
   if (notes.length) {
     section('Визуальное ревью');
     const labels = {
@@ -118,11 +101,7 @@ export const format = (report: Report) => {
       const title = note.id + ' · ' + labels[note.decision];
       const context = [note.file, note.clip, note.skin, note.time.toFixed(3) + ' с', note.fps + ' FPS']
         .filter(Boolean).join(' · ');
-      md.push('### ' + title, code(context), code(note.note),
-        '![' + note.id + '](' + framePath(note) + ')');
-      html.push('<article class="frame"><strong>' + title + '</strong><code>' + escape(context) +
-        '</code><p>' + escape(note.note) + '</p><img alt="' + note.id + '" src="' + note.image +
-        '"><small>' + note.id + ' · ' + escape(context) + '</small></article>');
+      items.push({ kind: 'frame', title, context, note });
     }
   }
   const technical = failures.filter(r => r.check !== 'S08');
@@ -155,6 +134,41 @@ export const format = (report: Report) => {
     row(heading(id), String(group.length), reasons);
   }
   const url = 'https://game-docs.globo-games-4716.chatgpt.site/ru/development/spine-handoff';
+  return { title, info, counts, labels, scope, items, url };
+};
+
+/**
+ * Builds the Russian Markdown and HTML summaries in memory. Counts individual findings before
+ * grouping repeated messages.
+ *
+ * Готовит русские сводки Markdown и HTML в памяти. Подсчитывает отдельные наблюдения до
+ * группировки повторов.
+ */
+export const format = (report: Report) => {
+  const { title, info, counts, labels, scope, items, url } = summarize(report);
+  const stats = counts.map((n, i) => '<div><b>' + n + '</b>' + labels[i] + '</div>').join('');
+  const md = ['# ' + title, code(info), counts.map((n, i) => labels[i] + ' — ' + n).join(' · '), scope];
+  const html = ['<!doctype html><html lang="ru"><meta charset="utf-8">',
+    '<meta http-equiv="Content-Security-Policy" content="default-src &apos;none&apos;;img-src data:;style-src &apos;unsafe-inline&apos;">',
+    '<title>' + title + '</title><style>' + styles + '</style><main><small>' + escape(info) + '</small>',
+    '<h1>' + title + '</h1><header>' + stats + '</header><p>' + scope + '</p>'];
+  for (const item of items) {
+    if (item.kind === 'section') {
+      md.push('## ' + item.text);
+      html.push('<h2>' + item.text + '</h2>');
+    } else if (item.kind === 'row') {
+      const { id, name, details } = item;
+      md.push('- **' + id + '** ' + code(name) + ' — ' + code(details));
+      html.push('<article><strong>' + id + '</strong> ' + code(name) + '<p>' + escape(details) + '</p></article>');
+    } else {
+      const { title, context, note } = item;
+      md.push('### ' + title, code(context), code(note.note),
+        '![' + note.id + '](' + framePath(note) + ')');
+      html.push('<article class="frame"><strong>' + title + '</strong><code>' + escape(context) +
+        '</code><p>' + escape(note.note) + '</p><img alt="' + note.id + '" src="' + note.image +
+        '"><small>' + note.id + ' · ' + escape(context) + '</small></article>');
+    }
+  }
   md.push('[Контракт передачи Spine](' + url + ')');
   html.push('<footer><a href="' + url + '">Контракт передачи Spine</a></footer></main></html>');
   return { markdown: md.join('\n\n') + '\n', html: html.join('\n') };
@@ -192,10 +206,10 @@ footer { margin-top: 20px }
 
 /**
  * Maps output filenames to UTF-8-ready strings. Includes a donor map only when supplied. PDF
- * generation belongs to the Node adapter.
+ * generation is handled separately by the CLI and viewer.
  *
  * Возвращает имена файлов и их текстовое содержимое для записи в UTF-8. Добавляет карту донора
- * при её наличии. PDF создаёт адаптер Node.js.
+ * при её наличии. CLI и просмотрщик создают PDF отдельно.
  */
 export const documents = (report: Report) => {
   const filesToSave = new Map<string, string>();

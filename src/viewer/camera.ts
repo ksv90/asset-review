@@ -1,13 +1,13 @@
 /**
- * Centers the current pose with a margin. Empty poses use the origin.
+ * Centers the pose at actual size or fits it with a margin. Empty poses use the origin.
  *
- * Центрирует текущую позу с отступом. Для пустой позы использует начало координат.
+ * Центрирует позу в исходном масштабе или вписывает её с отступом. Для пустой позы использует начало координат.
  */
 export const fitPose = (width: number, height: number, bounds: {
   x: number; y: number; width: number; height: number;
-}) => {
+}, mode: 'fit' | 'actual' = 'fit') => {
   const valid = bounds.width > 0 && bounds.height > 0 && Number.isFinite(bounds.width + bounds.height);
-  const scale = valid ? 0.88 * Math.min(width / bounds.width, height / bounds.height) : 1;
+  const scale = valid && mode === 'fit' ? 0.88 * Math.min(width / bounds.width, height / bounds.height) : 1;
   return {
     scale,
     x: width / 2 - (valid ? (bounds.x + bounds.width / 2) * scale : 0),

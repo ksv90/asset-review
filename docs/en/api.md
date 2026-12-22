@@ -81,7 +81,9 @@ once the review is complete.
 Both entry points export [formatters](../../src/core/format.ts).
 `format(report)` returns `{ markdown, html }`.
 `documents(report)` returns a `Map<string, string>` of output names and text.
-PDF printing requires the Node adapter.
+The CLI prints HTML through the Node adapter. The viewer loads its
+[PDF generator](../../src/viewer/pdf.ts) on demand for sharing. Both use
+the same summary, finding IDs and frame captions.
 
 ## Internal flow
 

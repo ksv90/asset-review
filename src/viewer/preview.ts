@@ -123,10 +123,10 @@ export const createViewport = async (host: HTMLElement, onZoom: (scale: number) 
     framed = undefined;
     apply(zoomAt({ x: stage.x, y: stage.y, scale: stage.scale.x }, Math.max(0.01, Math.min(scale, 32)), x, y));
   };
-  const fit = (asset: Preview) => {
+  const fit = (asset: Preview, mode: 'fit' | 'actual' = 'fit') => {
     const bounds = asset.spine?.skeleton.getBoundsRect() ?? asset.view.getLocalBounds();
-    framed = { x: bounds.x, y: bounds.y, width: bounds.width, height: bounds.height };
-    apply(fitPose(app.screen.width, app.screen.height, framed));
+    framed = mode === 'fit' ? { x: bounds.x, y: bounds.y, width: bounds.width, height: bounds.height } : undefined;
+    apply(fitPose(app.screen.width, app.screen.height, bounds, mode));
   };
   return {
     app, render, move, fit, zoom,
@@ -176,7 +176,7 @@ export const createViewport = async (host: HTMLElement, onZoom: (scale: number) 
     show(asset: Preview) {
       syncSize();
       stage.addChild(asset.view);
-      fit(asset);
+      fit(asset, asset.spine ? 'actual' : 'fit');
     },
     destroy() {
       resize.disconnect();

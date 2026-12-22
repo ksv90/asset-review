@@ -19,7 +19,7 @@ export const Tooltip = () => {
   const show = (event: PointerEvent | FocusEvent) => {
     const target = event.target;
     if (!(target instanceof Element)) return;
-    const control = target.closest<HTMLElement>('button[aria-label], input[aria-label], select[aria-label], [data-tip]');
+    const control = target.closest<HTMLElement>('a[aria-label], button[aria-label], input[aria-label], select[aria-label], [data-tip]');
     if (!control || control === active) return;
     if ('pointerType' in event && (event.pointerType === 'touch' || event.buttons)) return;
     if (event.type === 'focusin' && !control.matches(':focus-visible')) return;

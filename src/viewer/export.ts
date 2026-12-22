@@ -5,7 +5,7 @@ import type { Report } from '../core/index.ts';
  *
  * Запускает локальную загрузку и освобождает временный адрес после передачи файла браузеру.
  */
-const download = (name: string, blob: Blob) => {
+export const download = (name: string, blob: Blob) => {
   const link = document.createElement('a');
   link.href = URL.createObjectURL(blob);
   link.download = name;

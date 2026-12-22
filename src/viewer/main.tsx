@@ -6,7 +6,7 @@ import { t, language, setLanguage } from './i18n.ts';
 import { createSignal, onCleanup, Show } from 'solid-js';
 import { render } from 'solid-js/web';
 import {
-  Camera, NotebookPen, AlertCircle, PanelLeft, PanelRight, PanelBottom, Settings2, Play, FilePlus2, FolderOpen, Layers, Maximize, Minus, Plus,
+  Camera, CircleHelp, NotebookPen, AlertCircle, PanelLeft, PanelRight, PanelBottom, Settings2, Play, FilePlus2, FolderOpen, Layers, Maximize, Minus, Plus,
   Scan, SquareDashed, X,
 } from 'lucide-solid';
 import { Assets, Divider, Findings, type Navigate } from './panels.tsx';
@@ -216,6 +216,8 @@ const Viewer = () => {
         <button lang="ru" aria-label="Русский" aria-pressed={language() === 'ru'} onClick={() => setLanguage('ru')}>RU</button>
         <button lang="en" aria-label="English" aria-pressed={language() === 'en'} onClick={() => setLanguage('en')}>EN</button>
       </div>
+      <a class="guide-link" href={'https://game-docs.globo-games-4716.chatgpt.site/' + language() + '/guides/asset-review'}
+        target="_blank" rel="noopener noreferrer" aria-label={t('User guide')}><CircleHelp size={19}/></a>
     </header>
     <div class="workspace" style={{ '--left': leftSize() + 'px', '--right': rightSize() + 'px' }}>
       <Show when={delivery()} keyed>{source =>

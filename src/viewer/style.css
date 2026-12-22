@@ -276,7 +276,7 @@ header { flex-wrap: wrap; }
   nav button { padding-inline: 4px; }
 }
 .notes {
-  width: min(760px, 96vw);
+  width: min(816px, 96vw);
   max-height: 92dvh;
   padding: 20px;
   background: var(--panel);
@@ -295,13 +295,17 @@ header { flex-wrap: wrap; }
 .notes form > img { display: block; width: 100%; object-fit: contain; max-height: 40dvh; background: #191a20; margin: 8px auto; }
 .notes form label { display: flex; flex-direction: column; gap: 4px; margin-block: 12px; }
 .notes form div { justify-content: end; }
+.share-frame { margin-right: auto; }
+@media (max-width: 460px) {
+  .share-frame { flex-basis: 100%; }
+}
 .notes select { appearance: auto; }
 .notes textarea { padding: 10px; resize: vertical; min-height: 84px; font: inherit; color: inherit; border-radius: 5px; background: #17191f; border: 1px solid #505361; }
 .notes fieldset { padding: 12px 0; margin: 0; border: 0; }
 .note-list { margin-top: 8px; max-height: 52dvh; overflow-y: auto; }
 .note-list article { border-bottom: 1px solid var(--line); padding: 12px 0; display: grid; grid-template-columns: 31% minmax(0, 1fr); gap: 14px; }
 .note-list p { color: #dedfea; }
-.note-list button { font-size: 13px; color: #b9c8ff; }
+.note-list button { vertical-align: middle; font-size: 13px; color: #b9c8ff; }
 .thumb { height: auto; padding: 0; background: #17191f; }
 .thumb img { max-height: 180px; width: 100%; object-fit: contain; }
 @media (max-width: 1220px) {
@@ -332,4 +336,14 @@ header { flex-wrap: wrap; }
   box-shadow: 0 3px 12px #0005;
   font-size: 13px;
   pointer-events: none;
+}
+
+.guide-link { display: grid; place-items: center; color: #c4ceff; border-radius: 6px; flex: none; width: 32px; height: 32px; }
+.guide-link:hover, .guide-link:focus-visible { background: #373b46; }
+.share-dialog { width: min(592px, 96vw); }
+.share-dialog > img { display: block; width: 100%; max-height: 48dvh; object-fit: contain; }
+.share-dialog fieldset { padding-bottom: 0; }
+.notes fieldset button { padding-inline: 7px; }
+@media (max-width: 780px) {
+  .guide-link { order: -1; }
 }
