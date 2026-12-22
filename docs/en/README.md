@@ -3,7 +3,7 @@
 [Русский](../ru/README.md)
 
 Asset Review checks game assets before integration. The initial Spine checks
-use synthetic data in memory. File loading and visual playback are outside
+use synthetic data in memory. Visual playback is outside
 this version.
 
 Use Node.js 24 or newer and pnpm 10.26.2. From the repository root run
@@ -26,3 +26,8 @@ and [acceptance workflow](https://game-docs.globo-games-4716.chatgpt.site/en/wor
 
 [Atlas tests](../../test/atlas.test.ts) exercise exact page paths, PNG decoding
 and rotated region bounds (S02–S04) with Spine Core 4.2.120.
+
+[Delivery review](../../src/review.ts) scans a local folder of Spine 4.2 JSON,
+atlas and PNG exports. [Runtime tests](../../test/review.test.ts) use synthetic
+exports to check attachment paths, sequences, playback and events without
+rendering. The runtime dependency is subject to its [Spine Runtimes license](https://esotericsoftware.com/spine-runtimes-license).

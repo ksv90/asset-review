@@ -1,0 +1,117 @@
+import { posix } from 'node:path';
+import { configSchema, defaults, type Config } from './config.ts';
+import { inventory, digest } from './files.ts';
+import { message, scoped, type Result } from './report.ts';
+import { inspectAtlas, type Atlas } from './spine/atlas.ts';
+import { playback, runtime, type Clips } from './spine/playback.ts';
+import { inspectSkeleton } from './spine/skeleton.ts';
+import { reviewPublicApi } from './spine/public-api.ts';
+
+export interface Animation {
+  key: string;
+  file: string;
+  atlas: string;
+  pages: string[];
+  bytes: number;
+  api?: ReturnType<typeof inspectSkeleton>;
+  clips?: Clips;
+}
+
+export const review = (root: string, config: Config = configSchema.parse({})) => {
+  const input = inventory(root);
+  const files = [...input.files.values()];
+  const snapshot = digest(JSON.stringify(files));
+  const paths = [...input.files.keys()];
+  const results: Result[] = [];
+  const animations: Animation[] = [];
+  const folders = new Set<string>();
+  const atlases = new Map<string, Atlas>();
+  for (const file of paths) {
+    const parts = file.split('/');
+    const names = [{ kind: 'file' as const, name: parts.pop()! }];
+    for (let i = 0; i < parts.length; i++) folders.add(parts.slice(0, i + 1).join('/'));
+    if (reviewPublicApi({ names, bindings: [], declared: [] }).length) scoped(results, file)('S08', 'mismatch', file);
+    if (!/\.atlas$/i.test(file)) continue;
+    try {
+      atlases.set(file, inspectAtlas(input, file, results));
+    } catch (error) {
+      scoped(results, file)('S03', 'mismatch', message(error));
+    }
+  }
+  for (const file of folders) {
+    const names = [{ kind: 'folder' as const, name: posix.basename(file) }];
+    if (reviewPublicApi({ names, bindings: [], declared: [] }).length) scoped(results, file)('S08', 'mismatch', file);
+  }
+
+  const skeletons = paths.filter(p => /\.(json|skel)$/i.test(p));
+  const summary = scoped(results, '.');
+  if (!skeletons.length) summary('S01', 'mismatch', 'No skeleton exports found');
+  const expected = Object.keys(config.variants);
+  if (!expected.length) summary('S01', 'unverified', 'No expected inventory provided');
+  for (const file of expected) {
+    const found = skeletons.includes(file);
+    scoped(results, file)('S01', found ? 'pass' : config.complete ? 'mismatch' : 'unverified',
+      found ? 'Export present' : 'Expected export missing');
+  }
+  const referenced = new Set<string>();
+  const keys = new Set<string>();
+  for (const file of skeletons) {
+    const note = scoped(results, file);
+    const variant = config.variants[file] ?? defaults;
+    const key = variant.key ?? file;
+    if (keys.has(key)) throw new Error('Duplicate variant key: ' + key);
+    keys.add(key);
+    const path = variant.atlas ?? file.replace(/\.[^.]+$/, '.atlas');
+    referenced.add(path);
+    const atlas = atlases.get(path);
+    if (!input.files.has(path)) note('S01', config.complete ? 'mismatch' : 'unverified', 'Expected atlas ' + path);
+    const pages = atlas?.paths ?? [];
+    const bytes = [...new Set([file, path, ...pages])].reduce((n, p) => n + (input.files.get(p)?.bytes ?? 0), 0);
+    const entry: Animation = { key, file, atlas: path, pages, bytes };
+    animations.push(entry);
+    const ready = atlas && atlas.images.length === pages.length;
+    const limit = variant.maxBytes;
+    const budget = limit && bytes > limit ? 'mismatch' : ready && limit ? 'pass' : 'unverified';
+    note('R05', budget, JSON.stringify({ bytes, limit, images: atlas?.images }));
+    note('R04', 'unverified', 'Visual review required for layout and dynamic values');
+    let raw: object | undefined;
+    if (/\.skel$/i.test(file)) {
+      note('S07', 'unverified', 'Binary reader not enabled');
+    } else {
+      try {
+        raw = JSON.parse(input.read(file).toString('utf8').replace(/^\uFEFF/, ''));
+        const version = (raw as { skeleton?: { spine?: string } })?.skeleton?.spine;
+        if (version && !/^4\.2\./.test(version)) note('S07', 'unverified', 'Unsupported Spine ' + version);
+        else {
+          entry.api = inspectSkeleton(raw, file, variant, atlas, results);
+          note('S07', 'pass', entry.api.version);
+        }
+      } catch (error) {
+        note('S07', 'mismatch', message(error));
+      }
+    }
+    if (!entry.api) {
+      for (const id of ['S05', 'S06', 'S08', 'S09', 'S10']) note(id, 'unverified', 'Skeleton unavailable');
+    }
+    if (!raw || !entry.api || !atlas || !ready || (config.runtime && config.runtime !== runtime)) {
+      note('R01', 'unverified', config.runtime && config.runtime !== runtime ?
+        'Expected runtime ' + config.runtime + ', installed ' + runtime : 'Missing usable skeleton, atlas or PNG');
+    } else {
+      try {
+        entry.clips = playback(raw, atlas.atlas, variant, file, results);
+      } catch (error) {
+        note('R01', 'mismatch', message(error));
+      }
+    }
+    if (!entry.clips) {
+      note('R02', 'unverified', 'Load unavailable');
+      note('R03', 'unverified', 'Load unavailable');
+    }
+  }
+  for (const path of atlases.keys()) {
+    if (!referenced.has(path)) scoped(results, path)('S01', 'unverified', 'Unpaired atlas');
+  }
+  return { snapshot, runtime, source: config.source, complete: config.complete, files, animations, results };
+};
+
+export type Review = ReturnType<typeof review>;

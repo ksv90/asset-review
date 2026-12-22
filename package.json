@@ -18,6 +18,7 @@
   },
   "dependencies": {
     "@esotericsoftware/spine-core": "4.2.120",
-    "pngjs": "7.0.0"
+    "pngjs": "7.0.0",
+    "zod": "4.1.13"
   }
 }
