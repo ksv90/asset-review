@@ -1,8 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { configSchema } from '../src/config.ts';
-import { review } from '../src/review.ts';
-import { atlasText, fixture, png } from './fixture.ts';
+import { configSchema } from '../src/core/config.ts';
+import { atlasText, fixture, png, review } from './fixture.ts';
 
 const project = (image: object = { path: 'fx/glow' }) => JSON.stringify({
   skeleton: { spine: '4.2.43' }, bones: [{ name: 'root' }],

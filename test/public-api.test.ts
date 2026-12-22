@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { reviewPublicApi, type Binding, type SpineApi } from '../src/spine/public-api.ts';
+import { reviewPublicApi, type Binding, type SpineApi } from '../src/core/spine/public-api.ts';
 
 const numberSlot = { kind: 'slot', name: '$number' } as const;
 const icon = { kind: 'attachment', name: '$icon', skin: 'default', slot: 'frame' } as const;

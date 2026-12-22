@@ -1,19 +1,31 @@
-import { posix } from 'node:path';
 import { TextureAtlas } from '@esotericsoftware/spine-core';
-import { PNG } from 'pngjs';
+import { decode, hasPngSignature } from 'fast-png';
 import type { Delivery } from '../files.ts';
 import { message, scoped, type Result } from '../report.ts';
+
+const resolvePage = (file: string, name: string) => {
+  if (name.startsWith('/')) return name;
+  const parts = file.split('/').slice(0, -1);
+  for (const part of name.split('/')) {
+    if (!part || part === '.') continue;
+    if (part === '..') {
+      if (parts.length && parts.at(-1) !== '..') parts.pop();
+      else parts.push('..');
+    } else parts.push(part);
+  }
+  return parts.join('/');
+};
 
 export const inspectAtlas = (input: Delivery, file: string, results: Result[]) => {
   const note = scoped(results, file);
   const paths: string[] = [];
   const images: { path: string; width: number; height: number }[] = [];
-  const atlas = new TextureAtlas(input.read(file).toString('utf8'));
+  const atlas = new TextureAtlas(new TextDecoder().decode(input.read(file)));
   if (!atlas.pages.length) throw new Error('Empty atlas');
   for (const page of atlas.pages) {
-    const path = posix.join(posix.dirname(file), page.name);
+    const path = resolvePage(file, page.name);
     paths.push(path);
-    if (posix.isAbsolute(page.name) || path.startsWith('../') || !input.files.has(path)) {
+    if (path.startsWith('/') || path.startsWith('../') || !input.files.has(path)) {
       const matches = [...input.files.keys()].filter(key => key.toLowerCase() === path.toLowerCase());
       note('S02', 'mismatch', 'Expected ' + path + ', found ' + (matches.join(', ') || 'no matching file'));
       note('S03', matches.length ? 'unverified' : 'mismatch', 'Missing exact page ' + path);
@@ -23,13 +35,13 @@ export const inspectAtlas = (input: Delivery, file: string, results: Result[]) =
     note('S02', 'pass', path);
     try {
       const data = input.read(path);
-      if (data.length >= 24 && data.readUInt32BE(0) === 0x89504e47 &&
-          data.readUInt32BE(16) * data.readUInt32BE(20) > 32_000_000) {
+      const header = new DataView(data.buffer, data.byteOffset, data.byteLength);
+      if (data.length >= 24 && hasPngSignature(data) && header.getUint32(16) * header.getUint32(20) > 32_000_000) {
         note('S03', 'unverified', path + ' exceeds the local decoder pixel limit');
         note('S04', 'unverified', path);
         continue;
       }
-      const { width, height } = PNG.sync.read(data, { checkCRC: true });
+      const { width, height } = decode(data, { checkCrc: true });
       images.push({ path, width, height });
       note('S03', 'pass', path);
       const problems: string[] = [];

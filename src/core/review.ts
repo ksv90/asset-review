@@ -1,6 +1,5 @@
-import { posix } from 'node:path';
 import { configSchema, defaults, type Config } from './config.ts';
-import { inventory, digest } from './files.ts';
+import { type Delivery, digest } from './files.ts';
 import { message, scoped, type Result } from './report.ts';
 import { inspectAtlas, type Atlas } from './spine/atlas.ts';
 import { playback, runtime, type Clips } from './spine/playback.ts';
@@ -18,8 +17,7 @@ export interface Animation {
   clips?: Clips;
 }
 
-export const review = (root: string, config: Config = configSchema.parse({})) => {
-  const input = inventory(root);
+export const review = (input: Delivery, config: Config = configSchema.parse({})) => {
   const files = [...input.files.values()];
   const snapshot = digest(JSON.stringify(files));
   const paths = [...input.files.keys()];
@@ -40,7 +38,7 @@ export const review = (root: string, config: Config = configSchema.parse({})) =>
     }
   }
   for (const file of folders) {
-    const names = [{ kind: 'folder' as const, name: posix.basename(file) }];
+    const names = [{ kind: 'folder' as const, name: file.slice(file.lastIndexOf('/') + 1) }];
     if (reviewPublicApi({ names, bindings: [], declared: [] }).length) scoped(results, file)('S08', 'mismatch', file);
   }
 
@@ -97,7 +95,7 @@ export const review = (root: string, config: Config = configSchema.parse({})) =>
       }
     } else {
       try {
-        raw = JSON.parse(input.read(file).toString('utf8').replace(/^\uFEFF/, ''));
+        raw = JSON.parse(new TextDecoder().decode(input.read(file)).replace(/^\uFEFF/, ''));
         const version = (raw as { skeleton?: { spine?: string } })?.skeleton?.spine;
         if (version && !/^4\.2\./.test(version)) note('S07', 'unverified', 'Unsupported Spine ' + version);
         else {

@@ -1,10 +1,9 @@
 import { readFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
-import { compareDelivery, listingSchema, reskinSchema, snapshotSchema } from './compare.ts';
-import { configSchema } from './config.ts';
-import { save } from './output.ts';
-import { message } from './report.ts';
-import { review } from './review.ts';
+import { runReview } from './core/index.ts';
+import { save } from './node/output.ts';
+import { message } from './core/report.ts';
+import { inventory } from './node/files.ts';
 
 const usage = 'pnpm review <folder> [--out <new-folder>] [--config <json>] [--previous <report.json>] ' +
   '[--listing <json> [--prefix <path/>]] [--reskin <json>] [--pdf <chrome-executable>] [--strict]';
@@ -24,13 +23,12 @@ const run = () => {
   }
   if (positionals.length !== 1 || values.pdf && !values.out || values.prefix && !values.listing) throw new Error(usage);
   const folder = positionals[0];
-  const config = configSchema.parse(values.config ? json(values.config) : {});
-  const reference = {
-    previous: values.previous ? snapshotSchema.parse(json(values.previous)) : undefined,
-    listing: values.listing ? listingSchema.parse(json(values.listing)) : undefined,
-    prefix: values.prefix, donor: values.reskin ? reskinSchema.parse(json(values.reskin)) : undefined,
-  };
-  const report = compareDelivery(review(folder, config), reference);
+  const report = runReview(inventory(folder), {
+    config: values.config ? json(values.config) : undefined,
+    previous: values.previous ? json(values.previous) : undefined,
+    listing: values.listing ? json(values.listing) : undefined,
+    prefix: values.prefix, donor: values.reskin ? json(values.reskin) : undefined,
+  });
   const failed = report.results.filter(r => r.status === 'mismatch');
   const pending = report.results.filter(r => r.status === 'unverified');
   if (values.out) {

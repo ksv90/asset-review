@@ -8,18 +8,20 @@
   },
   "scripts": {
     "test": "node --test test/*.test.ts",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && tsc -p tsconfig.core.json",
     "check": "pnpm typecheck && pnpm test",
-    "review": "node src/cli.ts"
+    "review": "node src/cli.ts",
+    "build:browser": "esbuild src/browser.ts --bundle --platform=browser --target=es2024 --format=esm --outfile=dist/asset-review.js"
   },
   "devDependencies": {
     "@types/node": "24.13.4",
-    "@types/pngjs": "6.0.5",
+    "esbuild": "0.25.12",
     "typescript": "5.9.3"
   },
   "dependencies": {
     "@esotericsoftware/spine-core": "4.2.120",
-    "pngjs": "7.0.0",
+    "@noble/hashes": "2.5.1",
+    "fast-png": "7.0.1",
     "zod": "4.1.13"
   }
 }

@@ -1,9 +1,8 @@
 import assert from 'node:assert/strict';
 import { test, type TestContext } from 'node:test';
-import { compareDelivery, snapshotSchema, reskinSchema } from '../src/compare.ts';
-import { review } from '../src/review.ts';
-import { configSchema } from '../src/config.ts';
-import { atlasText, fixture, png } from './fixture.ts';
+import { compareDelivery, snapshotSchema, reskinSchema } from '../src/core/compare.ts';
+import { configSchema } from '../src/core/config.ts';
+import { atlasText, fixture, png, review } from './fixture.ts';
 
 const skeleton = (clip: string) => JSON.stringify({
   skeleton: { spine: '4.2.43' }, bones: [{ name: 'root' }], animations: { [clip]: {} },

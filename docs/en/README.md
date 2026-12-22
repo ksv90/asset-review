@@ -19,6 +19,35 @@ are treated as skeletons. Binary decoding requires an atlas and stops at the
 first missing region. Symlinks are skipped. Use trusted local exports.
 No cloud credentials or network access are needed for review.
 
+## Shared review engine
+
+The [core](../../src/core/index.ts) validates options, runs checks, compares
+snapshots and prepares report contents without Node.js. Pass relative paths
+with forward slashes and retain directory names and case. A duplicate path
+or a path outside the delivery is rejected. Use `runReview(fromMemory(entries), options)`
+with pairs of paths and `Uint8Array` values, or use the [browser adapter](../../src/browser.ts)
+for pairs of paths and `File` or `Blob` values.
+
+Run `pnpm build:browser` to generate the ES module `dist/asset-review.js`.
+The following example runs inside a module worker alongside that file.
+
+```js
+import { reviewBlobs } from './asset-review.js';
+
+self.onmessage = async ({ data }) => {
+  const report = await reviewBlobs(data.entries, data.options);
+  self.postMessage(report);
+};
+```
+
+Use `config`, `previous`, `listing`, `prefix` and `donor` in the options.
+Supply parsed JSON values for file inputs. The adapter holds the delivery in
+memory. Use a worker for large deliveries because analysis runs synchronously
+after reading the blobs. Call `documents(report)` for a map of filenames to
+text. The [Node adapter](../../src/node/) handles disk access and PDF printing.
+The [portability tests](../../test/portable.test.ts) bundle the browser entry
+and compare its output with disk and memory inputs.
+
 ## Options
 
 - Without `--out`, use `node src/cli.ts ./exports` for JSON on stdout.
@@ -41,7 +70,7 @@ No cloud credentials or network access are needed for review.
   expected source. A queued clip that never starts leaves the scenario open.
   The default tolerance is one step. Event track defaults to zero. Supply
   `int`, `float` and `string` only when required. An empty events array
-  expects silence. The [schema](../../src/config.ts) lists all options.
+  expects silence. The [schema](../../src/core/config.ts) lists all options.
 - `--listing manifest.json --prefix "exports/"` compares a saved listing
   with local bytes. The object contains `files` with `id`, `path`, optional
   `modified_time`, `revision`, `sha256` and optional top-level `listed_at`.
