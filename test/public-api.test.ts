@@ -2,8 +2,25 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { reviewPublicApi, type Binding, type SpineApi } from '../src/core/spine/public-api.ts';
 
+/**
+ * Slot identity used to test mismatched binding kinds.
+ *
+ * Слот для проверки несовпадения типов привязки.
+ */
 const numberSlot = { kind: 'slot', name: '$number' } as const;
+
+/**
+ * Attachment identity scoped to a specific skin and slot.
+ *
+ * Вложение с конкретным скином и слотом.
+ */
 const icon = { kind: 'attachment', name: '$icon', skin: 'default', slot: 'frame' } as const;
+
+/**
+ * Valid public names and a deliberately mixed-case internal bone.
+ *
+ * Допустимые публичные имена и внутренняя кость со смешанным регистром.
+ */
 const baseline: SpineApi = {
   names: [
     { kind: 'folder', name: 'big_win' },

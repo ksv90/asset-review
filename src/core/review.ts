@@ -7,16 +7,67 @@ import { binaryVersion, inspectable, readBinary } from './spine/binary.ts';
 import { inspectSkeleton } from './spine/skeleton.ts';
 import { reviewPublicApi } from './spine/public-api.ts';
 
+/**
+ * Measurements and inspection data for one skeleton. A failed load can still leave useful static
+ * API information.
+ *
+ * Измерения и результаты проверки скелета. При ошибке загрузки могут сохраниться сведения о
+ * статическом API.
+ */
 export interface Animation {
+  /**
+   * Stable comparison key or skeleton path when no key was provided.
+   *
+   * Постоянный ключ сравнения или путь к скелету, если ключ не задан.
+   */
   key: string;
+  /**
+   * Relative JSON or binary skeleton path.
+   *
+   * Относительный путь к JSON или бинарному скелету.
+   */
   file: string;
+  /**
+   * Expected atlas path, even if the file is missing.
+   *
+   * Ожидаемый путь к атласу, в том числе при отсутствии файла.
+   */
   atlas: string;
+  /**
+   * Texture paths resolved relative to the atlas location.
+   *
+   * Пути текстур, вычисленные относительно папки атласа.
+   */
   pages: string[];
+  /**
+   * Total bytes of distinct available files in this export.
+   *
+   * Суммарный размер доступных файлов экспорта без повторного учёта одного пути.
+   */
   bytes: number;
+  /**
+   * Static data from a readable skeleton.
+   *
+   * Статические данные прочитанного скелета.
+   */
   api?: ReturnType<typeof inspectSkeleton>;
+  /**
+   * Clip metadata after runtime loading. An empty array denotes a loaded skeleton without clips.
+   *
+   * Данные клипов после загрузки в среде воспроизведения. Пустой массив означает, что скелет
+   * загружен и клипов нет.
+   */
   clips?: Clips;
 }
 
+/**
+ * Inspects atlas pages before skeletons, then samples playable exports. Records asset failures
+ * locally so independent exports can continue. Duplicate variant keys abort the review.
+ *
+ * Проверяет страницы атласов до скелетов, затем воспроизводит доступные экспорты. Ошибки ассета
+ * записывает отдельно, сохраняя возможность проверки других экспортов. Повтор ключа варианта
+ * прерывает проверку.
+ */
 export const review = (input: Delivery, config: Config = configSchema.parse({})) => {
   const files = [...input.files.values()];
   const snapshot = digest(JSON.stringify(files));
@@ -130,4 +181,9 @@ export const review = (input: Delivery, config: Config = configSchema.parse({}))
   return { snapshot, runtime, source: config.source, complete: config.complete, files, animations, results };
 };
 
+/**
+ * Local inspection data before cloud, donor and previous delivery comparisons.
+ *
+ * Результаты локальной проверки до сверки с облаком, донором и предыдущей поставкой.
+ */
 export type Review = ReturnType<typeof review>;

@@ -3,14 +3,38 @@ import type { Review } from './review.ts';
 import { scoped } from './report.ts';
 import { compare } from './files.ts';
 
+/**
+ * Requires a nonempty identifier without changing its spelling.
+ *
+ * Требует непустой идентификатор и сохраняет исходное написание.
+ */
 const name = z.string().min(1);
+
+/**
+ * Selects the remote file identity and available evidence of freshness.
+ *
+ * Извлекает идентификатор облачного файла и доступные признаки актуальности.
+ */
 const remote = z.object({
   path: name, id: name, modified_time: name.optional(), revision: name.optional(),
   sha256: z.string().regex(/^[a-f0-9]{64}$/i).optional(),
 });
+
+/**
+ * Reads a saved listing, retaining metadata needed for offline comparison.
+ *
+ * Читает сохранённый список и оставляет метаданные для локального сравнения.
+ */
 export const listingSchema = z.object({
   listed_at: name.optional(), files: z.array(remote),
 });
+
+/**
+ * Validates donor decisions, target variant keys and verification of recorded uses.
+ *
+ * Проверяет решения по ассетам донора, ключи целевых вариантов и результаты проверки мест
+ * использования.
+ */
 export const reskinSchema = z.object({
   game: name, revision: name,
   assets: z.array(z.object({
@@ -19,14 +43,44 @@ export const reskinSchema = z.object({
     uses: z.array(z.object({ path: name, verified: z.boolean() })).default([]),
   })),
 });
+
+/**
+ * Keeps object-specific fields such as skin and slot when reading an earlier API.
+ *
+ * При чтении прежнего API сохраняет дополнительные поля объекта, включая скин и слот.
+ */
 const member = z.object({ name: z.string(), kind: z.string() }).passthrough();
+
+/**
+ * Selects the export version and public members of an earlier variant.
+ *
+ * Извлекает версию экспорта и публичные объекты предыдущего варианта.
+ */
 const api = z.object({
   version: name, bindings: z.array(member), names: z.array(member),
 });
+
+/**
+ * Preserves clip durations and ordered event data for behavioral comparison.
+ *
+ * Сохраняет длительности клипов и порядок событий для сравнения поведения.
+ */
 const clips = z.array(z.object({
   name, duration: z.number(), events: z.array(z.object({ name, time: z.number() }).passthrough()),
 }));
+
+/**
+ * Pairs the last readable API and clip set with the snapshot that supplied them.
+ *
+ * Связывает последние доступные API и клипы с идентификатором их снимка.
+ */
 const previousApi = z.object({ snapshot: name, api, clips });
+
+/**
+ * Extracts comparison inputs from a previous report, ignoring unrelated diagnostics.
+ *
+ * Извлекает из предыдущего отчёта данные для сравнения, пропуская прочую диагностику.
+ */
 export const snapshotSchema = z.object({
   snapshot: name, complete: z.boolean(),
   files: z.array(z.object({ path: name, sha256: name, remote: remote.optional() })),
@@ -34,11 +88,42 @@ export const snapshotSchema = z.object({
     key: name, api: api.optional(), clips: clips.optional(), lastReadable: previousApi.optional(),
   })),
 });
+
+/**
+ * Validated subset of the previous report.
+ *
+ * Проверенная часть предыдущего отчёта для сравнения.
+ */
 type Baseline = z.output<typeof snapshotSchema>;
+
+/**
+ * Cloud listing after schema validation.
+ *
+ * Список файлов облака после проверки схемы.
+ */
 type Listing = z.output<typeof listingSchema>;
+
+/**
+ * Validated reskin inventory with usage evidence.
+ *
+ * Проверенная карта рескина с данными о местах использования.
+ */
 type Donor = z.output<typeof reskinSchema>;
+
+/**
+ * Common API and clip fields of current and historical variants.
+ *
+ * Общие поля API и клипов текущего и предыдущего вариантов.
+ */
 type Observed = Pick<Review['animations'][number], 'api' | 'clips'> | Pick<Baseline['animations'][number], 'api' | 'clips'>;
 
+/**
+ * Indexes public objects for comparison. Clip values include duration and event order. Attachment
+ * identity includes skin and slot.
+ *
+ * Индексирует публичные объекты для сравнения. Для клипов учитывает длительность и порядок
+ * событий, для вложений — скин и слот.
+ */
 const signature = (value: Observed) => {
   const entries = new Map<string, string>();
   const publicClips = new Set<string>();
@@ -56,6 +141,11 @@ const signature = (value: Observed) => {
   return entries;
 };
 
+/**
+ * Builds an index and rejects duplicate identities instead of losing a record.
+ *
+ * Строит индекс и отклоняет повторяющиеся идентификаторы, чтобы сохранить каждую запись.
+ */
 const unique = <T>(items: T[], key: (item: T) => string) => {
   const map = new Map<string, T>();
   for (const item of items) {
@@ -66,13 +156,52 @@ const unique = <T>(items: T[], key: (item: T) => string) => {
   return map;
 };
 
+/**
+ * Validated, optional comparison inputs. An omitted source leaves its dependent checks open or
+ * inapplicable.
+ *
+ * Проверенные дополнительные данные. При отсутствии источника зависящие от него проверки остаются
+ * открытыми или неприменимыми.
+ */
 export interface Reference {
+  /**
+   * Prior report reduced to the comparison baseline.
+   *
+   * Данные предыдущего отчёта для сравнения.
+   */
   previous?: Baseline;
+  /**
+   * Saved cloud metadata for the current delivery.
+   *
+   * Сохранённые облачные метаданные текущей поставки.
+   */
   listing?: Listing;
+  /**
+   * Literal listing path prefix removed before matching local paths.
+   *
+   * Префикс пути, который отрезается от облачных путей перед сравнением с локальными.
+   */
   prefix?: string;
+  /**
+   * Recorded decisions and use sites for original game assets.
+   *
+   * Решения и места использования ассетов исходной игры.
+   */
   donor?: Donor;
 }
 
+/**
+ * Adds D01–D07 observations to a local review. Matches files by remote ID when possible and
+ * animations by stable key. Carries the prior readable API through failed reads of the same
+ * variant.
+ *
+ * Добавляет наблюдения D01–D07 к локальной проверке. По возможности сопоставляет файлы по
+ * облачному ID, а анимации по постоянному ключу. При ошибке чтения того же варианта сохраняет
+ * прежний доступный API.
+ *
+ * @throws On ambiguous reference identifiers. При неоднозначных идентификаторах в исходных
+ * данных.
+ */
 export const compareDelivery = (review: Review, reference: Reference = {}) => {
   const { previous, listing, prefix = '', donor } = reference;
   const results = [...review.results];
@@ -174,4 +303,9 @@ export const compareDelivery = (review: Review, reference: Reference = {}) => {
   return { ...review, files, animations, results, listedAt: listing?.listed_at, previous: previous?.snapshot, donor };
 };
 
+/**
+ * Complete review data for rendering, serialization and the next comparison.
+ *
+ * Полный результат для вывода, сериализации и следующего сравнения.
+ */
 export type Report = ReturnType<typeof compareDelivery>;

@@ -2,6 +2,11 @@ import type { Report } from './compare.ts';
 import { digest } from './files.ts';
 import type { Result } from './report.ts';
 
+/**
+ * Russian headings shared by the Markdown and HTML summaries.
+ *
+ * Общие русские заголовки для сводок Markdown и HTML.
+ */
 const titles: Record<string, string> = {
   S01: 'Состав поставки', S02: 'Регистр и пути', S03: 'Страницы атласа', S04: 'Размеры и границы регионов',
   S05: 'Нет регионов атласа', S06: 'Кадры последовательности', S07: 'Чтение скелета',
@@ -10,9 +15,33 @@ const titles: Record<string, string> = {
   R05: 'Размеры и лимиты', D01: 'Сверка с облаком', D02: 'Изменения файлов', D03: 'Изменения API',
   D04: 'Базовая версия', D05: 'Повторный просмотр', D06: 'Покрытие сценариев', D07: 'Подтверждение замены',
 };
+
+/**
+ * Escapes untrusted text for HTML text nodes.
+ *
+ * Экранирует внешние данные для текстовых узлов HTML.
+ */
 const escape = (s: string) => s.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
+
+/**
+ * Preserves the spelling of a path or value in inline code markup.
+ *
+ * Сохраняет написание пути или значения в строчном фрагменте кода.
+ */
 const code = (s: string) => '<code>' + escape(s) + '</code>';
+
+/**
+ * Combines the stable check ID with a localized title.
+ *
+ * Объединяет постоянный код проверки с локализованным заголовком.
+ */
 const heading = (check: string) => check + ' · ' + titles[check];
+
+/**
+ * Shortens repeated technical diagnostics while preserving the original detail in JSON.
+ *
+ * Сокращает повторяющиеся диагностические сообщения. Исходные подробности остаются в JSON.
+ */
 const concise = (finding: Result) => {
   if (['S05', 'S06'].includes(finding.check) && finding.detail.includes(' missing atlas region ')) {
     return finding.detail.split(' missing atlas region ').at(-1)!;
@@ -35,6 +64,13 @@ const concise = (finding: Result) => {
     .replace(' (region attachment: ', ' (вложение ').replace('outside ', 'вне границ ').replace(': atlas ', ': атлас ');
 };
 
+/**
+ * Builds the Russian Markdown and HTML summaries in memory. Counts individual findings before
+ * grouping repeated messages.
+ *
+ * Готовит русские сводки Markdown и HTML в памяти. Подсчитывает отдельные наблюдения до
+ * группировки повторов.
+ */
 export const format = (report: Report) => {
   const failures = report.results.filter(r => r.status === 'mismatch');
   const open = report.results.filter(r => r.status === 'unverified');
@@ -50,10 +86,20 @@ export const format = (report: Report) => {
     '<meta http-equiv="Content-Security-Policy" content="default-src &apos;none&apos;;style-src &apos;unsafe-inline&apos;">',
     '<title>' + title + '</title><style>' + styles + '</style><main><small>' + escape(info) + '</small>',
     '<h1>' + title + '</h1><header>' + stats + '</header><p>' + scope + '</p>'];
+  /**
+   * Starts the same section in both summaries.
+   *
+   * Начинает одинаковый раздел в обеих сводках.
+   */
   const section = (text: string) => {
     md.push('## ' + text);
     html.push('<h2>' + text + '</h2>');
   };
+  /**
+   * Adds a finding or group to both document formats.
+   *
+   * Добавляет замечание или группу в оба формата.
+   */
   const row = (id: string, name: string, details: string) => {
     md.push('- **' + id + '** ' + code(name) + ' — ' + code(details));
     html.push('<article><strong>' + id + '</strong> ' + code(name) + '<p>' + escape(details) + '</p></article>');
@@ -93,6 +139,11 @@ export const format = (report: Report) => {
   return { markdown: md.join('\n\n') + '\n', html: html.join('\n') };
 };
 
+/**
+ * Layout shared by the offline HTML page and its A4 print view.
+ *
+ * Оформление автономной страницы HTML и её печатной версии A4.
+ */
 const styles = `
 @page { size: A4; margin: 16mm 15mm }
 * { box-sizing: border-box }
@@ -113,8 +164,21 @@ strong { margin-right: 6px }
 footer { margin-top: 20px }
 `;
 
+/**
+ * Maps output filenames to UTF-8-ready strings. Includes a donor map only when supplied. PDF
+ * generation belongs to the Node adapter.
+ *
+ * Возвращает имена файлов и их текстовое содержимое для записи в UTF-8. Добавляет карту донора
+ * при её наличии. PDF создаёт адаптер Node.js.
+ */
 export const documents = (report: Report) => {
   const filesToSave = new Map<string, string>();
+  /**
+   * Keeps text verbatim and serializes structured data as indented JSON.
+   *
+   * Сохраняет готовый текст без изменений и форматирует структурированные данные как JSON с
+   * отступами.
+   */
   const write = (name: string, value: unknown) => {
     filesToSave.set(name, typeof value === 'string' ? value : JSON.stringify(value, null, 2) + '\n');
   };

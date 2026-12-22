@@ -3,6 +3,13 @@ import { decode, hasPngSignature } from 'fast-png';
 import type { Delivery } from '../files.ts';
 import { message, scoped, type Result } from '../report.ts';
 
+/**
+ * Resolves page names against the atlas folder. Keeps absolute paths and leading parent
+ * references detectable by the caller.
+ *
+ * Вычисляет путь от папки атласа. Сохраняет признаки абсолютного пути и выхода за пределы
+ * поставки для проверки вызывающей функцией.
+ */
 const resolvePage = (file: string, name: string) => {
   if (name.startsWith('/')) return name;
   const parts = file.split('/').slice(0, -1);
@@ -16,6 +23,17 @@ const resolvePage = (file: string, name: string) => {
   return parts.join('/');
 };
 
+/**
+ * Parses one atlas and appends S02–S04 observations for every page. Validates rotation-aware
+ * bounds against decoded pixels. Page errors leave other pages available for inspection.
+ *
+ * Разбирает атлас и добавляет результаты S02–S04 для каждой страницы. Сверяет границы с
+ * декодированным изображением с учётом поворота. Ошибка одной страницы не мешает проверить
+ * остальные.
+ *
+ * @throws If the atlas cannot be read or has no pages. Если атлас не читается или в нём нет
+ * страниц.
+ */
 export const inspectAtlas = (input: Delivery, file: string, results: Result[]) => {
   const note = scoped(results, file);
   const paths: string[] = [];
@@ -69,4 +87,9 @@ export const inspectAtlas = (input: Delivery, file: string, results: Result[]) =
   return { atlas, paths, images };
 };
 
+/**
+ * Parsed Spine atlas, all referenced page paths and dimensions of successfully decoded images.
+ *
+ * Разобранный атлас Spine, пути всех страниц и размеры успешно декодированных изображений.
+ */
 export type Atlas = ReturnType<typeof inspectAtlas>;

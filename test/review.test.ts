@@ -3,6 +3,11 @@ import { test } from 'node:test';
 import { configSchema } from '../src/core/config.ts';
 import { atlasText, fixture, png, review } from './fixture.ts';
 
+/**
+ * Builds a JSON skeleton with a configurable image, a point and a timed event.
+ *
+ * Создаёт JSON скелета с настраиваемым изображением, точкой и событием с заданным временем.
+ */
 const project = (image: object = { path: 'fx/glow' }) => JSON.stringify({
   skeleton: { spine: '4.2.43' }, bones: [{ name: 'root' }],
   slots: [{ name: '$number', bone: 'root', attachment: '$weapon' }],
@@ -10,6 +15,11 @@ const project = (image: object = { path: 'fx/glow' }) => JSON.stringify({
   events: { show: {} }, animations: { idle: {}, start: { events: [{ time: 0.1, name: 'show', int: 3 }] } },
 });
 
+/**
+ * A complete export for tests that vary one input at a time.
+ *
+ * Полный экспорт для тестов с изменением одного входного параметра.
+ */
 const valid = { 'a.json': project(), 'a.atlas': atlasText, 'icon.png': png };
 
 test('S01 missing variants depend on declared coverage', t => {
@@ -94,6 +104,11 @@ test('Loop count and source clip are verified independently', t => {
     };
     const config = configSchema.parse({ variants: { 'a.json': { scenarios: [scenario] } } });
     const { results } = review(root, config);
+    /**
+     * Selects the last observation so a scenario can be checked separately from initial sampling.
+     *
+     * Выбирает последнее наблюдение для проверки сценария отдельно от начальной выборки.
+     */
     const status = (id: string) => results.findLast(r => r.check === id)?.status;
     assert.equal(status('R02'), completions === 2 ? 'pass' : 'mismatch');
     assert.equal(status('R03'), completions === 2 ? 'mismatch' : 'pass');

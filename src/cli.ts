@@ -5,9 +5,28 @@ import { save } from './node/output.ts';
 import { message } from './core/report.ts';
 import { inventory } from './node/files.ts';
 
+/**
+ * Command syntax shared by help and invalid argument diagnostics.
+ *
+ * Синтаксис команды для справки и сообщений об ошибках аргументов.
+ */
 const usage = 'pnpm review <folder> [--out <new-folder>] [--config <json>] [--previous <report.json>] ' +
   '[--listing <json> [--prefix <path/>]] [--reskin <json>] [--pdf <chrome-executable>] [--strict]';
+
+/**
+ * Reads a UTF-8 document with an optional leading byte order mark.
+ *
+ * Читает документ UTF-8 с необязательной меткой порядка байтов в начале.
+ */
 const json = (path: string) => JSON.parse(readFileSync(path, 'utf8').replace(/^\uFEFF/, ''));
+
+/**
+ * Runs one CLI review. Sends the summary to stderr and JSON to stdout unless an output folder is
+ * supplied. Command errors propagate to the exit-code handler.
+ *
+ * Запускает проверку из терминала. Выводит сводку в stderr, а JSON в stdout, если не задана папка
+ * отчёта. Ошибки команды передаёт обработчику кода завершения.
+ */
 const run = () => {
   const string = { type: 'string' } as const;
   const { positionals, values } = parseArgs({

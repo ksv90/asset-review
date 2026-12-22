@@ -5,6 +5,11 @@ import type { Result } from '../src/core/report.ts';
 import { inspectAtlas } from '../src/core/spine/atlas.ts';
 import { atlasText, fixture, png } from './fixture.ts';
 
+/**
+ * Returns just the mismatches for a synthetic atlas and optional replacement PNG.
+ *
+ * Возвращает только расхождения для тестового атласа и заданной страницы PNG.
+ */
 const inspect = (t: TestContext, atlas: string, data = png) => {
   const root = fixture(t, { 'a.atlas': atlas, 'icon.png': data });
   const results: Result[] = [];

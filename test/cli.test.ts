@@ -5,7 +5,18 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { atlasText, fixture, png } from './fixture.ts';
 
+/**
+ * Executes the actual command in a child process to inspect its streams and exit code.
+ *
+ * Запускает команду в дочернем процессе для проверки вывода и кода завершения.
+ */
 const run = (...args: string[]) => spawnSync(process.execPath, ['src/cli.ts', ...args], { encoding: 'utf8' });
+
+/**
+ * Minimal loadable delivery for CLI and output directory tests.
+ *
+ * Минимальная загружаемая поставка для проверки команды и папки отчёта.
+ */
 const pack = {
   'a.atlas': atlasText, 'icon.png': png,
   'a.json': JSON.stringify({ skeleton: { spine: '4.2.43' }, bones: [{ name: 'root' }], animations: { idle: {} } }),

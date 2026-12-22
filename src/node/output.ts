@@ -6,6 +6,13 @@ import { pathToFileURL } from 'node:url';
 import type { Report } from '../core/compare.ts';
 import { documents } from '../core/format.ts';
 
+/**
+ * Prints the saved HTML using a temporary Chrome profile and checks the PDF header. Always
+ * removes the profile after the process exits.
+ *
+ * Печатает сохранённый HTML во временном профиле Chrome и проверяет заголовок PDF. После
+ * завершения процесса удаляет профиль.
+ */
 const printPdf = (folder: string, chrome: string) => {
   if (!isAbsolute(chrome)) throw new Error('Pass an absolute Chrome executable path');
   const profile = mkdtempSync(join(tmpdir(), 'asset-review-'));
@@ -20,6 +27,17 @@ const printPdf = (folder: string, chrome: string) => {
   }
 };
 
+/**
+ * Creates a fresh report directory outside the delivery and writes each document once. If
+ * printing fails, the text files remain available.
+ *
+ * Создаёт новую папку вне поставки и записывает каждый документ один раз. При ошибке печати
+ * текстовые файлы остаются доступными.
+ *
+ * @param chrome - Absolute executable path for optional printing. Абсолютный путь к браузеру для
+ * печати PDF.
+ * @throws If the destination exists or writing fails. Если папка уже есть или запись не удалась.
+ */
 export const save = (input: string, output: string, report: Report, chrome?: string) => {
   const folder = resolve(output);
   if (existsSync(folder)) throw new Error('Use a new output folder: ' + folder);

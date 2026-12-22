@@ -3,6 +3,13 @@ import {
   type SkeletonData, type TextureAtlas,
 } from '@esotericsoftware/spine-core';
 
+/**
+ * Reads the Spine version after the two hash words. Returns null for an absent or implausible
+ * short header.
+ *
+ * Читает версию Spine после двух частей хеша. Возвращает null, если заголовок отсутствует или его
+ * длина некорректна.
+ */
 export const binaryVersion = (bytes: Uint8Array) => {
   if (bytes.length < 10 || bytes[8] < 2 || bytes[8] > 64 || bytes[8] + 8 > bytes.length) return null;
   const input = new BinaryInput(bytes);
@@ -11,10 +18,23 @@ export const binaryVersion = (bytes: Uint8Array) => {
   return input.readString();
 };
 
+/**
+ * Decodes the binary skeleton with the real atlas loader. A missing region interrupts decoding.
+ *
+ * Декодирует бинарный скелет штатным загрузчиком атласа. При отсутствии региона разбор
+ * прерывается.
+ */
 export const readBinary = (bytes: Uint8Array, atlas: TextureAtlas) => {
   return new SkeletonBinary(new AtlasAttachmentLoader(atlas)).readSkeletonData(bytes);
 };
 
+/**
+ * Projects runtime data onto the fields used by static checks. Preserves skin and slot identity
+ * and distinguishes image attachments from other types.
+ *
+ * Извлекает из данных среды воспроизведения поля для статических проверок. Сохраняет скин и слот,
+ * отличает графические вложения от остальных.
+ */
 export const inspectable = (data: SkeletonData) => {
   const skins = data.skins.map(skin => {
     const entries = Map.groupBy(skin.getAttachments(), entry => data.slots[entry.slotIndex].name);

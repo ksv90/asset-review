@@ -4,14 +4,40 @@ import { scoped, type Result } from '../report.ts';
 import { reviewPublicApi, type Binding, type SpineApi } from './public-api.ts';
 import type { Atlas } from './atlas.ts';
 
+/**
+ * Minimal named object used in static inspection.
+ *
+ * Минимальное описание именованного объекта для статической проверки.
+ */
 const named = z.object({ name: z.string() });
+
+/**
+ * Selects image lookup fields and limits sequence expansion before region checks.
+ *
+ * Извлекает параметры поиска изображения и ограничивает разворачивание последовательностей до
+ * проверки регионов.
+ */
 const attachment = z.object({
   type: z.string().default('region'), name: z.string().optional(), path: z.string().optional(),
   sequence: z.object({
     count: z.int().positive().max(100000), start: z.int().default(1), digits: z.int().min(0).max(32).default(0),
   }).nullish(),
 });
+
+/**
+ * Treats an omitted optional object list as empty.
+ *
+ * Подставляет пустой список вместо отсутствующего необязательного поля.
+ */
 const objects = z.array(named).default([]);
+
+/**
+ * Validates the subset shared by JSON exports and projected binary data. The runtime reads the
+ * complete skeleton separately.
+ *
+ * Проверяет общую часть JSON и проекции бинарных данных. Полный скелет отдельно обрабатывает
+ * среда воспроизведения.
+ */
 const schema = z.object({
   skeleton: z.object({ spine: z.string() }), bones: z.array(named).min(1), slots: objects,
   ik: objects, transform: objects, path: objects, physics: objects,
@@ -22,6 +48,17 @@ const schema = z.object({
   animations: z.record(z.string(), z.unknown()).default({}),
 });
 
+/**
+ * Checks image paths and sequences across all skins, then validates the public API. Returns the
+ * export version, public names and marked bindings for later comparison.
+ *
+ * Проверяет пути изображений и последовательности во всех скинах, затем публичный API. Возвращает
+ * версию экспорта, публичные имена и помеченные привязки для сравнения.
+ *
+ * @param atlas - Omit when unavailable to retain name checks. При отсутствии атласа проверка имён
+ * остаётся доступной.
+ * @param results - Receives S05, S06 and S08–S10. Сюда добавляются результаты S05, S06 и S08–S10.
+ */
 export const inspectSkeleton = (raw: unknown, file: string, variant: Variant, atlas: Atlas | undefined, results: Result[]) => {
   const data = schema.parse(raw);
   const note = scoped(results, file);
@@ -29,6 +66,11 @@ export const inspectSkeleton = (raw: unknown, file: string, variant: Variant, at
   const names: SpineApi['names'][number][] = [];
   const bindings: Binding[] = [];
   const counters = { S05: 0, S06: 0 };
+  /**
+   * Matches preview exceptions by both object kind and exact name.
+   *
+   * Сопоставляет исключения предпросмотра по типу объекта и точному имени.
+   */
   const collect = (kind: 'clip' | 'event' | 'skin', name: string) => {
     const previewOnly = variant.preview.some(item => item.kind === kind && item.name === name);
     names.push({ kind, name, previewOnly });

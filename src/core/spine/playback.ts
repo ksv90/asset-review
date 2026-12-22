@@ -5,8 +5,25 @@ import {
 import type { Variant } from '../config.ts';
 import { message, scoped, type Result } from '../report.ts';
 
+/**
+ * Spine Core version reported by the checker. Keep it aligned with the pinned dependency.
+ *
+ * Версия Spine Core в отчёте. Она должна совпадать с закреплённой версией зависимости.
+ */
 export const runtime = '4.2.120';
+
+/**
+ * Selects event values shared by timeline descriptions and observed callbacks.
+ *
+ * Извлекает общие поля событий из таймлайнов и фактических вызовов.
+ */
 const payload = (e: Event) => ({ name: e.data.name, int: e.intValue, float: e.floatValue, string: e.stringValue });
+
+/**
+ * Extracts clip durations and authored event times from runtime timelines.
+ *
+ * Извлекает длительности клипов и заданное время событий из таймлайнов.
+ */
 const describe = (data: SkeletonData) => {
   return data.animations.map(clip => ({
     name: clip.name, duration: clip.duration,
@@ -14,8 +31,19 @@ const describe = (data: SkeletonData) => {
       t.events.map(event => ({ time: event.time, ...payload(event) })) : []),
   }));
 };
+
+/**
+ * Serializable clip metadata used by delivery comparisons.
+ *
+ * Сериализуемые данные клипов для сравнения поставок.
+ */
 export type Clips = ReturnType<typeof describe>;
 
+/**
+ * Creates an isolated skeleton in its setup pose and resets physics for the selected skin.
+ *
+ * Создаёт отдельный скелет в исходной позе и сбрасывает физику для выбранного скина.
+ */
 const pose = (data: SkeletonData, skin?: string) => {
   const skeleton = new Skeleton(data);
   if (skin) skeleton.setSkinByName(skin);
@@ -24,6 +52,13 @@ const pose = (data: SkeletonData, skin?: string) => {
   return skeleton;
 };
 
+/**
+ * Samples each clip and skin combination at the start, midpoint, end and loop boundary. Stops on
+ * the first exception or non-finite world position.
+ *
+ * Для каждого сочетания клипа и скина проверяет начало, середину, конец и границу цикла.
+ * Останавливается при первом исключении или неконечном значении мировой координаты.
+ */
 const smoke = (data: SkeletonData) => {
   const skins = data.skins.length ? data.skins.map(s => s.name) : [undefined];
   for (const skin of skins) {
@@ -49,6 +84,13 @@ const smoke = (data: SkeletonData) => {
   return data.animations.length * skins.length;
 };
 
+/**
+ * Advances parallel queues at 60 steps per second and records start times, completions and event
+ * callbacks in scenario time.
+ *
+ * Продвигает параллельные очереди с шагом 1/60 секунды и записывает время запуска, число
+ * завершений и вызовы событий в шкале времени сценария.
+ */
 const simulate = (data: SkeletonData, scenario: Variant['scenarios'][number]) => {
   const skeleton = pose(data, scenario.skin);
   const settings = new AnimationStateData(data);
@@ -83,6 +125,16 @@ const simulate = (data: SkeletonData, scenario: Variant['scenarios'][number]) =>
   return { events, trace };
 };
 
+/**
+ * Loads JSON or accepts decoded binary data, records R01–R03 and returns clip metadata. Sampling
+ * and scenario errors are recorded separately from load failures.
+ *
+ * Загружает JSON или принимает декодированный бинарный скелет, записывает R01–R03 и возвращает
+ * сведения о клипах. Ошибки выборочной проверки и сценариев учитываются отдельно от ошибок
+ * загрузки.
+ *
+ * @throws If initial loading or setup fails. При ошибке загрузки или создания исходной позы.
+ */
 export const playback = (raw: object, atlas: TextureAtlas, variant: Variant, file: string, results: Result[]) => {
   const note = scoped(results, file);
   const data = raw instanceof SkeletonData ? raw : new SkeletonJson(new AtlasAttachmentLoader(atlas)).readSkeletonData(raw);

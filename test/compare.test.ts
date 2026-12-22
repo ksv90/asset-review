@@ -4,9 +4,20 @@ import { compareDelivery, snapshotSchema, reskinSchema } from '../src/core/compa
 import { configSchema } from '../src/core/config.ts';
 import { atlasText, fixture, png, review } from './fixture.ts';
 
+/**
+ * A single named clip isolates changes in the public surface between snapshots.
+ *
+ * Один именованный клип позволяет изолировать изменения публичного API между снимками.
+ */
 const skeleton = (clip: string) => JSON.stringify({
   skeleton: { spine: '4.2.43' }, bones: [{ name: 'root' }], animations: { [clip]: {} },
 });
+
+/**
+ * Builds a complete or partial delivery around a supplied skeleton for comparison tests.
+ *
+ * Формирует полную или частичную тестовую поставку с заданным скелетом для сравнения.
+ */
 const project = (t: TestContext, json: string, complete = true) => {
   return review(fixture(t, { 'a.atlas': atlasText, 'a.json': json, 'icon.png': png }), configSchema.parse({ complete }));
 };
