@@ -3,7 +3,7 @@
 [Русский](../ru/README.md)
 
 Inspect trusted local Spine 4.2 exports before game integration. Asset Review
-checks the delivery, samples playback in Spine Core 4.2.120 and compares
+checks the delivery, samples playback in Spine Core 4.2.121 and compares
 snapshots. It runs offline and leaves source files unchanged. Visual review
 is still required to assess rendering and artistic intent.
 

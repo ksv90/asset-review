@@ -10,7 +10,7 @@ import { message, scoped, type Result } from '../report.ts';
  *
  * Версия Spine Core в отчёте. Она должна совпадать с закреплённой версией зависимости.
  */
-export const runtime = '4.2.120';
+export const runtime = '4.2.121';
 
 /**
  * Selects event values shared by timeline descriptions and observed callbacks.

@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import example from '../examples/config.json' with { type: 'json' };
+import manifest from '../package.json' with { type: 'json' };
 import { configSchema } from '../src/core/schemas/config.ts';
 import { atlasText, fixture, png, review } from './fixture.ts';
 
@@ -54,6 +56,16 @@ test('S07 separates syntax errors from unsupported formats and continues', t => 
   const result = review(root);
   assert.deepEqual(result.results.filter(r => r.check === 'S07').map(r => r.status), ['pass', 'mismatch', 'unverified']);
   assert.deepEqual(result, review(root));
+});
+
+test('R01 runs with the documented Spine pin and stays unverified for a different patch', t => {
+  const root = fixture(t, valid);
+  const current = review(root, configSchema.parse({ runtime: example.runtime }));
+  assert.equal(current.runtime, manifest.dependencies['@esotericsoftware/spine-core']);
+  assert.equal(current.results.find(r => r.check === 'R01')?.status, 'pass');
+
+  const other = review(root, configSchema.parse({ runtime: '4.2.0' }));
+  assert.equal(other.results.find(r => r.check === 'R01')?.status, 'unverified');
 });
 
 test('R01–R03 play tracks and compare event data, count and timing', t => {
