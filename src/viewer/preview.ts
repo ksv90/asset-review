@@ -81,17 +81,27 @@ export const loadPreview = async (files: Map<string, File>, path: string, varian
 export type Preview = Awaited<ReturnType<typeof loadPreview>>;
 
 /**
- * Keeps the camera on the stage so pose changes cannot reset the viewport.
+ * Creates a manually rendered canvas shared by the viewer and comparison modes.
  *
- * Хранит трансформацию камеры на сцене, чтобы смена позы не сбрасывала вид.
+ * Создаёт холст с ручной отрисовкой для просмотра и сравнения.
  */
-export const createViewport = async (host: HTMLElement, onZoom: (scale: number) => void) => {
+export const createCanvas = async (host: HTMLElement) => {
   const app = new Application();
   await app.init({
     width: host.clientWidth, height: host.clientHeight, backgroundAlpha: 0,
     resolution: window.devicePixelRatio, autoDensity: true, antialias: true, autoStart: false,
   });
   host.appendChild(app.canvas);
+  return app;
+};
+
+/**
+ * Keeps the camera on the stage so pose changes cannot reset the viewport.
+ *
+ * Хранит трансформацию камеры на сцене, чтобы смена позы не сбрасывала вид.
+ */
+export const createViewport = async (host: HTMLElement, onZoom: (scale: number) => void) => {
+  const app = await createCanvas(host);
   if (import.meta.env.DEV) {
     void import('@pixi/devtools').then(({ initDevtools }) => initDevtools({ app })).catch(console.warn);
   }

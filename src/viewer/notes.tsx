@@ -8,11 +8,21 @@ import { numberText, t } from './i18n.ts';
 import { diagnostic } from './diagnostics.ts';
 import { printReport, saveArchive, saveReport } from './export.ts';
 
-const decisions = {
+/**
+ * Maps current and historical frame decisions to translation keys.
+ *
+ * Связывает решения по текущим и прежним кадрам с ключами перевода.
+ */
+export const decisions = {
   question: 'Comments', mismatch: 'Issue', pass: 'Verified', unverified: 'Unverified', not_applicable: 'N/A',
 } as const;
 
-const caption = (note: FrameNote) => {
+/**
+ * Formats a frame location using the active language.
+ *
+ * Форматирует данные кадра на выбранном языке.
+ */
+export const caption = (note: FrameNote) => {
   return [note.file, note.clip, note.skin, numberText(note.time, 3) + ' ' + t('s')].filter(Boolean).join(' · ');
 };
 

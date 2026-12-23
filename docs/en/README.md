@@ -71,6 +71,30 @@ the test. The warning threshold is a precaution, not a device rating.
    **Open frame** restores the asset, clip, skin, time, background and camera.
    Use the note ID to match the screenshot to the printed report.
 
+## Compare revisions
+
+1. Open the current delivery and click **Compare**. Choose **Previous
+   report.json** for changes and saved comments or **Previous folder** for
+   synchronized playback. You can add both in either order. The viewer checks
+   that their snapshots match.
+2. Under **Files**, compare file sizes and estimated RGBA8 atlas memory.
+   Shared pages count once. A dash means the estimate is unavailable.
+   For a partial delivery set `complete: false` in the configuration before
+   comparing to distinguish missing files from confirmed removals.
+3. Check **Public API** for changes to names, clip durations and events.
+   Enable **Changes only** in the asset list to include animations affected
+   by a texture or atlas update even when the skeleton is unchanged.
+4. Under **Previous comments**, open the matching frame in the current version
+   if available. Earlier decisions stay in the original report. Record a new
+   decision through [frame review](#review-a-frame).
+5. Under **Preview**, select a variant, clip and skin. Both versions start
+   paused with a shared camera and timeline. Choose **Overlay** to adjust the
+   opacity of the current version. By default the shorter clip holds its last
+   pose. **Relative time** aligns both clips at the same percentage of their
+   duration.
+
+Use **Clear comparison** to select another previous delivery.
+
 ## Share a frame or report
 
 Click **Share** in the camera dialog or beside a saved note. An empty comment
@@ -88,7 +112,7 @@ or the receiving app fails, use **Copy image** where supported or **Download fil
 - [CLI and input files](usage.md) covers scenarios, cloud listings, reskins and PDF export.
 - [Checks and results](checks.md) explains status codes, S01–S10, R01–R05, D01–D07 and diagnostic limits.
 - [Developer guide](api.md) covers the shared engine, Node.js, browser workers and tests.
-- [Roadmap](roadmap.md) outlines the planned viewer, visual review and scene tools.
+- [Roadmap](roadmap.md) covers the four stages of asset review.
 
 ## Shared requirements
 

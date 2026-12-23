@@ -1,4 +1,4 @@
-# From asset preview to game scenes
+# Asset Review roadmap
 
 [Overview](README.md) · [Русский](../ru/roadmap.md) · [Implementation ideas](ideas.md)
 
@@ -85,11 +85,9 @@ leaves unanswered visual questions open.
 
 ## 4. Compare revisions
 
-Start with the existing snapshot comparison. Show added, removed and changed
-files, public API differences and texture cost changes. Then add synchronized
-previews side by side and an opacity overlay with a shared camera. Flag missing
-counterparts and different durations. Preserve earlier decisions against
-their original snapshot.
+[Revision comparison](README.md#compare-revisions) completes the core review
+workflow. Reviewers verify fixes against an earlier delivery and record new
+decisions separately from the original report.
 
 Consider ZIP import, local history in IndexedDB and explicit Google Drive
 import independently as delivery volume grows. Keep local review available
@@ -97,19 +95,6 @@ offline.
 
 **Ready when** a reviewer can verify a correction and spot a removed clip
 without repeating the entire review or losing the previous evidence.
-
-## 5. Compose game scenes
-
-First try text or image placement in a public slot, multiple animation tracks,
-mixes and sequences. Then place several independent instances on one canvas.
-Introduce named layers, nested groups, draw order, visibility, locking and
-transforms. Add undo, redo and a separate scene document for saving and
-reopening a composition. Decide on a game export format with the first
-consumer.
-
-**Ready when** two instances of one animation can use different skins and
-clips, move between groups and retain their order and settings after reopening.
-The source export stays byte-for-byte unchanged.
 
 ## Implementation choices
 
@@ -127,3 +112,20 @@ The source export stays byte-for-byte unchanged.
   Two instances can reference the same source while keeping independent state.
   Start with one instance. Defer a scene hierarchy, persistence and editing
   history until there are multiple objects to manage.
+
+## Separate direction — game scene composition
+
+This tool would help teams assemble game scenes. All four stages of asset
+review work independently of it. Start with the
+[first scene experiment](ideas.md#first-scene-experiment).
+
+First try text or image placement in a public slot, multiple animation tracks,
+mixes and sequences. Then place several independent instances on one canvas.
+Introduce named layers, nested groups, draw order, visibility, locking and
+transforms. Add undo, redo and a separate scene document for saving and
+reopening a composition. Decide on a game export format with the first
+consumer.
+
+**Ready when** two instances of one animation can use different skins and
+clips, move between groups and retain their order and settings after reopening.
+The source export stays byte-for-byte unchanged.

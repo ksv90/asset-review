@@ -1,3 +1,4 @@
+import { Comparison } from './comparison.tsx';
 import { Tooltip } from './tooltip.tsx';
 import type { FrameNote } from '../core/schemas/visual.ts';
 import { Notes } from './notes.tsx';
@@ -205,6 +206,8 @@ const Viewer = () => {
           if (review.running()) review.cancel();
           else review.run(source);
         }}><Play/>{t(review.running() ? 'Cancel' : 'Run checks')}</button>
+        <Comparison current={source} review={review} path={path()} pause={() => player()?.pause()}
+          navigate={navigate} restore={note => void open(note.file, note, note)}/>
         <button class="border notebook" aria-label={t('Frame notes')} onClick={() => showNotes()}>
           <NotebookPen/>{t('Frame notes')}<small>{review.notes().length}</small>
         </button>

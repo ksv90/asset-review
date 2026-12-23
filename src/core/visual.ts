@@ -1,3 +1,4 @@
+import type { Revision } from './schemas/revision.ts';
 import type { Report } from './compare.ts';
 import { visualSchema, type FrameNote } from './schemas/visual.ts';
 
@@ -6,7 +7,7 @@ import { visualSchema, type FrameNote } from './schemas/visual.ts';
  *
  * Проверяет идентификатор поставки и контекст кадра до замены замечаний.
  */
-export const readNotes = (report: Report, input: unknown): FrameNote[] => {
+export const readNotes = (report: Pick<Revision, 'snapshot' | 'files' | 'animations'>, input: unknown): FrameNote[] => {
   const data = visualSchema.parse(input);
   if (report.snapshot !== data.snapshot) throw new Error('Different delivery snapshot');
   for (const note of data.visual) {

@@ -69,6 +69,18 @@ export const createPlayer = (asset: Preview, render: () => void) => {
       seek(stepTime(time(), duration(), fps, direction));
     },
     pause, play, restart, seek, setSpeed,
+    /**
+     * Follows an external comparison clock without rebuilding the track on every tick.
+     *
+     * Следует внешним часам сравнения без пересоздания трека на каждом кадре.
+     */
+    follow(seconds: number) {
+      if (seconds < time()) return seek(seconds);
+      if (seconds === time()) return;
+      spine?.update(seconds - time());
+      setTime(seconds);
+      render();
+    },
     selectClip(name: string, autoplay = true) {
       setClip(clips.find(c => c.name === name)!);
       seek(0);

@@ -17,7 +17,12 @@ type Panel = { review: ReviewSession; path: string; navigate: Navigate };
  */
 export const Assets = (props: Panel & { delivery: LocalDelivery }) => {
   const [query, setQuery] = createSignal('');
-  const branches = createMemo(() => tree(props.delivery.choices, query()));
+  const [onlyChanges, setOnlyChanges] = createSignal(false);
+  const choices = createMemo(() => {
+    const diff = props.review.diff();
+    return diff && onlyChanges() ? props.delivery.choices.filter(path => diff.changed.has(path)) : props.delivery.choices;
+  });
+  const branches = createMemo(() => tree(choices(), query()));
   const branch = (node: Branch) => <>
     <For each={[...node.folders]}>{([name, child]) =>
       <details open>
@@ -43,9 +48,13 @@ export const Assets = (props: Panel & { delivery: LocalDelivery }) => {
     }}</For>
   </>;
   return <div class="assets">
-    <h2>{t('Assets')} <small>{props.delivery.choices.length}</small></h2>
+    <h2>{t('Assets')} <small>{choices().length}</small></h2>
     <label class="search"><Search/><input type="search" placeholder={t('Search assets')} value={query()}
       onInput={e => setQuery(e.currentTarget.value)}/></label>
+    <Show when={props.review.diff()}>
+      <label class="only-changes"><input type="checkbox" checked={onlyChanges()}
+        onChange={e => setOnlyChanges(e.currentTarget.checked)}/>{t('Changes only')}</label>
+    </Show>
     <div class="branches">
       <Show when={branches().files.length || branches().folders.size} fallback={<p>{t('No matches')}</p>}>
         {branch(branches())}

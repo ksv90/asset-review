@@ -1,3 +1,5 @@
+import type { Revision } from '../core/schemas/revision.ts';
+import type { FrameNote } from '../core/schemas/visual.ts';
 import type { Report, Result } from '../core/index.ts';
 import { indexFiles } from './files.ts';
 
@@ -77,3 +79,18 @@ export const tree = (choices: string[], query: string) => {
 };
 
 export type Branch = { folders: Map<string, Branch>; files: string[] };
+
+/**
+ * Resolves an old marker only when the new export can reproduce its context.
+ *
+ * Разрешает переход к прежнему кадру только при наличии его контекста в новой версии.
+ */
+export const frameTarget = (before: Revision, after: Report, note: FrameNote) => {
+  const old = before.animations.find(a => a.file === note.file);
+  if (!old) return after.files.some(f => f.path === note.file) ? note : undefined;
+  const next = after.animations.find(a => a.key === old.key);
+  if (!next?.clips || !next.api) return;
+  if (note.clip && !next.clips.some(c => c.name === note.clip && c.duration >= note.time)) return;
+  if (note.skin && !next.api.names.some(n => n.kind === 'skin' && n.name === note.skin)) return;
+  return { ...note, file: next.file };
+};

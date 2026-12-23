@@ -30,10 +30,34 @@ const signature = (value: Observed) => {
     entries.set(item.kind + ' ' + key, 'present');
   }
   for (const clip of value.clips ?? []) {
-    if (publicClips.has(clip.name)) entries.set('clip ' + clip.name, JSON.stringify([clip.duration, clip.events]));
+    if (!publicClips.has(clip.name)) continue;
+    const events = clip.events.map(event => Object.fromEntries(Object.entries(event).sort(([a], [b]) => compare(a, b))));
+    entries.set('clip ' + clip.name, JSON.stringify([clip.duration, events]));
   }
   return entries;
 };
+
+/**
+ * Compares clip behavior and public names using one representation for reports and the viewer.
+ *
+ * Сопоставляет поведение клипов и публичные имена одинаково для отчёта и интерфейса.
+ */
+export const apiChanges = (previous: Observed, current: Observed) => {
+  const left = signature(previous);
+  const right = signature(current);
+  return [...new Set([...left.keys(), ...right.keys()])].sort(compare)
+    .filter(name => left.get(name) !== right.get(name))
+    .map(name => ({ name, left: left.get(name), right: right.get(name) }));
+};
+
+/**
+ * Classifies a matched file using cloud identity, path and content.
+ *
+ * Определяет тип изменения файла по облачному ID, пути и содержимому.
+ */
+export const fileChange = (old: Baseline['files'][number] | undefined, next: Baseline['files'][number]) =>
+  !old ? 'Added' : next.remote && old.remote && next.remote.id !== old.remote.id ? 'Replaced'
+    : old.path !== next.path ? 'Moved' : old.sha256 !== next.sha256 ? 'Modified' : undefined;
 
 /**
  * Builds an index and rejects duplicate identities instead of losing a record.
@@ -118,10 +142,10 @@ export const compareDelivery = (review: Review, reference: Reference = {}) => {
       note('D01', 'pass', 'Verified cached revision');
     } else if (listing) note('D01', 'unverified', 'Refresh or verify local copy: no matching checksum or trusted revision');
     if (previous) {
-      const replaced = meta && old?.remote && old.remote.id !== meta.id;
-      if (!old || replaced || old.sha256 !== file.sha256 || old.path !== file.path) {
+      const change = fileChange(old, { ...file, remote: meta });
+      if (change) {
         changed.add(file.path);
-        const kind = !old ? 'Added' : replaced ? 'Replaced' : old.path !== file.path ? 'Moved from ' + old.path : 'Modified';
+        const kind = change === 'Moved' ? 'Moved from ' + old!.path : change;
         note('D02', 'pass', kind + (old && old.sha256 !== file.sha256 ? ' (content changed)' : ''));
       }
     }
@@ -153,16 +177,11 @@ export const compareDelivery = (review: Review, reference: Reference = {}) => {
       note('D03', 'unverified', 'API comparison skipped');
     } else {
       note('D04', 'pass', 'Compared with ' + prior.snapshot);
-      const left = signature(prior);
-      const right = signature(animation);
-      let differences = 0;
-      for (const key of [...new Set([...left.keys(), ...right.keys()])].sort(compare)) {
-        if (left.get(key) === right.get(key)) continue;
-        differences++;
-        const status = !left.has(key) ? 'pass' : 'mismatch';
-        note('D03', status, key + ': ' + (left.get(key) ?? 'absent') + ' → ' + (right.get(key) ?? 'absent'));
+      const differences = apiChanges(prior, animation);
+      for (const { name, left, right } of differences) {
+        note('D03', left === undefined ? 'pass' : 'mismatch', name + ': ' + (left ?? 'absent') + ' → ' + (right ?? 'absent'));
       }
-      if (!differences) note('D03', 'pass', 'Unchanged API');
+      if (!differences.length) note('D03', 'pass', 'Unchanged API');
     }
     const modified = [animation.file, animation.atlas, ...animation.pages].filter(path => changed.has(path));
     if (!previous) note('D05', 'not_applicable', 'First delivery');
