@@ -1,0 +1,93 @@
+name: Publish Asset Review
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: asset-review-production
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check release tag
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          if [[ ! "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+([+-][0-9A-Za-z.+-]+)?$ ]]; then
+            echo "::error::Use a version tag such as v1.2.3"
+            exit 1
+          fi
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm check
+      - run: pnpm build
+      - name: Verify static output
+        run: |
+          test -s dist/viewer/index.html
+          test -d dist/viewer/assets
+          test -z "$(find dist/viewer -type l)"
+          test -z "$(find dist/viewer -type f ! -path dist/viewer/index.html ! -name '*.js' ! -name '*.css')"
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: dist/viewer
+          retention-days: 7
+
+  pages:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/deploy-pages@v5
+        id: deploy
+
+  sites:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: asset-review-sites
+      url: https://asset-review.globo-games-4716.chatgpt.site/
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: github-pages
+      - name: Publish the same static files to Sites
+        env:
+          RELEASE_TOKEN: ${{ secrets.ASSET_REVIEW_RELEASE_TOKEN }}
+        run: |
+          set -euo pipefail
+          : "${RELEASE_TOKEN:?Missing Sites release token}"
+          mkdir viewer
+          tar -xf artifact.tar -C viewer
+          cd viewer
+          files=(-F "revision=$GITHUB_SHA" -F 'index.html=@index.html')
+          for file in assets/*; do
+            files+=(-F "$file=@$file")
+          done
+          site=https://asset-review.globo-games-4716.chatgpt.site
+          result=$(printf 'X-Asset-Review-Key: %s\n' "$RELEASE_TOKEN" |
+            curl -fsS --max-time 180 -H @- "${files[@]}" "$site/_release")
+          test "$result" = "$GITHUB_SHA"
+          curl -fsS --max-time 30 "$site/?revision=$GITHUB_SHA" | grep -Fq "./builds/$GITHUB_SHA/"

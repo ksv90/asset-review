@@ -107,6 +107,25 @@ Check the contents before sharing. Choose **Share** to open the device menu
 and select a recipient in Telegram or another app. If file sharing is unavailable
 or the receiving app fails, use **Copy image** where supported or **Download file**.
 
+## Publish the viewer
+
+Publish a GitHub release with a tag such as `v1.2.3` on a reviewed commit
+from `main`. The [workflow](../../.github/workflows/deploy.yml) runs on
+publication, including pre-releases. Merges, tags alone and drafts do not
+update the viewer.
+
+After `pnpm check` and `pnpm build`, both deployment jobs use the same
+archive of `dist/viewer`. Check [GitHub Pages](https://ksv90.github.io/asset-review/)
+and [Sites](https://asset-review.globo-games-4716.chatgpt.site/) separately.
+If one job fails, retry it in Actions within the seven-day artifact retention
+window. Check for a newer release before retrying.
+
+The `ASSET_REVIEW_RELEASE_TOKEN` secret in the `asset-review-sites` environment
+must match the handler's `RELEASE_TOKEN` secret. To rotate it, update both
+and redeploy the handler. Sites switches the entry page after writing all
+files. Update both the output check and Sites handler before adding formats
+beyond HTML, JS and CSS.
+
 ## Guides
 
 - [CLI and input files](usage.md) covers scenarios, cloud listings, reskins and PDF export.
